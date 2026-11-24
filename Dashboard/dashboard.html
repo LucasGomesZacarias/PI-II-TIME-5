@@ -86,6 +86,30 @@
             <div data-tipo="Documentação"><span>Documentação</span><strong>-</strong></div>
           </div>
         </div>
+
+        <!-- Demandas críticas que ainda estão em aberto (dados de GET /dashboard). -->
+        <div class="bloco criticas">
+          <div class="titulo-bloco">
+            <div>
+              <p class="rotulo">Atenção</p>
+              <h2>Críticas em aberto</h2>
+            </div>
+          </div>
+
+          <ul class="lista-prazos" id="listaCriticas"></ul>
+        </div>
+
+        <!-- Demandas em aberto com prazo nos próximos 7 dias (dados de GET /dashboard). -->
+        <div class="bloco prazos">
+          <div class="titulo-bloco">
+            <div>
+              <p class="rotulo">Planejamento</p>
+              <h2>Próximas do prazo</h2>
+            </div>
+          </div>
+
+          <ul class="lista-prazos" id="listaPrazos"></ul>
+        </div>
       </div>
     </div>
 
@@ -102,7 +126,7 @@
     <div class="colunas">
       <section class="coluna aberta" data-coluna="Aberta">
         <div class="coluna-topo">
-          <h2>Abertas</h2>
+          <h2>Abertas (<span data-total>-</span>)</h2>
           <span class="bolinha-criticas d-none" data-criticas></span>
         </div>
         <ul class="coluna-lista" data-lista></ul>
@@ -111,7 +135,7 @@
 
       <section class="coluna andamento" data-coluna="Em andamento">
         <div class="coluna-topo">
-          <h2>Andamento</h2>
+          <h2>Andamento (<span data-total>-</span>)</h2>
           <span class="bolinha-criticas d-none" data-criticas></span>
         </div>
         <ul class="coluna-lista" data-lista></ul>
@@ -120,7 +144,7 @@
 
       <section class="coluna revisao" data-coluna="Em revisão">
         <div class="coluna-topo">
-          <h2>Revisão</h2>
+          <h2>Revisão (<span data-total>-</span>)</h2>
           <span class="bolinha-criticas d-none" data-criticas></span>
         </div>
         <ul class="coluna-lista" data-lista></ul>
@@ -129,7 +153,7 @@
 
       <section class="coluna concluida" data-coluna="Concluída">
         <div class="coluna-topo">
-          <h2>Concluídos</h2>
+          <h2>Concluídos (<span data-total>-</span>)</h2>
           <span class="bolinha-criticas d-none" data-criticas></span>
         </div>
         <ul class="coluna-lista" data-lista></ul>
@@ -138,7 +162,7 @@
 
       <section class="coluna cancelada" data-coluna="Cancelada">
         <div class="coluna-topo">
-          <h2>Cancelados</h2>
+          <h2>Cancelados (<span data-total>-</span>)</h2>
           <span class="bolinha-criticas d-none" data-criticas></span>
         </div>
         <ul class="coluna-lista" data-lista></ul>

@@ -91,7 +91,7 @@ main {
 }
 
 .apresentacao > div:first-child {
-  grid-column: 1 / 4;
+  grid-column: 1 / 3;
 }
 
 .saudacao,
@@ -262,14 +262,13 @@ h1 {
   color: #ffffff;
 }
 
-/* Resumo por prioridade e tipo no canto superior direito.
-   Cada quadrado tem 80% da largura de uma coluna (menor, nunca maior) e fica encostado na direita. */
+/* Resumo no canto superior direito: 4 quadrados (prioridade, tipo, críticas em aberto e próximas do prazo)
+   dividem as colunas 3 a 5 da grade. */
 .resumo-topo {
   display: grid;
   gap: 24px;
-  grid-column: 4 / 6;
-  grid-template-columns: repeat(2, calc((100% - 24px) * 0.4));
-  justify-content: end;
+  grid-column: 3 / 6;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .resumo-topo .bloco {
@@ -296,6 +295,27 @@ h1 {
 
 .resumo-topo .lista-tipos div {
   padding: 4px;
+}
+
+/* As listas de críticas e de prazos ficam mais compactas dentro do quadrado. */
+.resumo-topo .lista-prazos {
+  padding: 0;
+}
+
+.resumo-topo .lista-prazos li {
+  border: 0;
+  border-bottom: 1px solid #2c2a3a;
+  gap: 6px;
+  padding: 7px 0;
+}
+
+.resumo-topo .lista-prazos strong {
+  font-size: 0.75rem;
+  margin-bottom: 2px;
+}
+
+.resumo-topo .lista-prazos span {
+  font-size: 0.7rem;
 }
 
 .aberta { border: 2px solid #b3a3ff; }
@@ -524,6 +544,7 @@ footer {
   .apresentacao { grid-template-columns: minmax(0, 1fr); }
   .apresentacao > div:first-child,
   .resumo-topo { grid-column: auto; }
+  .resumo-topo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Ajustes de layout para telas menores. */

@@ -41,6 +41,11 @@ function mostrarContagens(dados) {
     linha.querySelector("strong").innerText = dados.porTipo[linha.dataset.tipo];
   });
 
+  // Quantidade de demandas de cada status, no título da coluna.
+  document.querySelectorAll("[data-coluna]").forEach(function (coluna) {
+    coluna.querySelector("[data-total]").innerText = dados.porStatus[coluna.dataset.coluna];
+  });
+
   // As barras são proporcionais à prioridade que tem mais demandas.
   const maior = Math.max(...Object.values(dados.porPrioridade));
 
@@ -90,6 +95,71 @@ function mostrarColunas(colunas) {
   });
 }
 
+// Monta a lista das demandas críticas em aberto (mostra só as 3 primeiras, que cabem no quadrado).
+function mostrarCriticas(demandas) {
+  const lista = document.querySelector("#listaCriticas");
+
+  lista.innerHTML = "";
+
+  if (demandas.length === 0) {
+    lista.innerHTML = `
+      <li>
+        <div><span>Nenhuma demanda crítica em aberto.</span></div>
+      </li>
+    `;
+    return;
+  }
+
+  demandas.slice(0, 3).forEach(function (demanda) {
+    lista.innerHTML += `
+      <li>
+        <div>
+          <strong>${criarCodigo(demanda.id)} - ${escaparHtml(demanda.titulo)}</strong>
+          <span>${escaparHtml(demanda.projeto)} - ${escaparHtml(demanda.status)}</span>
+        </div>
+        <span class="data-prazo">${formatarData(demanda.prazo, false)}</span>
+      </li>
+    `;
+  });
+
+  // as demandas que não cabem aparecem só como quantidade
+  if (demandas.length > 3) {
+    lista.innerHTML += `<li><div><span>+ ${demandas.length - 3} outras</span></div></li>`;
+  }
+}
+
+// Monta a lista das demandas com prazo nos próximos 7 dias (mostra só as 3 primeiras).
+function mostrarPrazos(demandas) {
+  const lista = document.querySelector("#listaPrazos");
+
+  lista.innerHTML = "";
+
+  if (demandas.length === 0) {
+    lista.innerHTML = `
+      <li>
+        <div><span>Nenhuma demanda com prazo nos próximos 7 dias.</span></div>
+      </li>
+    `;
+    return;
+  }
+
+  demandas.slice(0, 3).forEach(function (demanda) {
+    lista.innerHTML += `
+      <li>
+        <div>
+          <strong>${criarCodigo(demanda.id)} - ${escaparHtml(demanda.titulo)}</strong>
+          <span>${escaparHtml(demanda.tipo)} - ${escaparHtml(demanda.prioridade)}</span>
+        </div>
+        <span class="data-prazo">${formatarData(demanda.prazo, false)}</span>
+      </li>
+    `;
+  });
+
+  if (demandas.length > 3) {
+    lista.innerHTML += `<li><div><span>+ ${demandas.length - 3} outras</span></div></li>`;
+  }
+}
+
 // Busca os dados na API e preenche a tela. Se falhar, mostra o erro para o usuário.
 async function carregarDashboard() {
   try {
@@ -99,6 +169,8 @@ async function carregarDashboard() {
 
     mostrarContagens(dados);
     mostrarColunas(dados.colunas);
+    mostrarCriticas(dados.demandasCriticasEmAberto);
+    mostrarPrazos(dados.demandasProximasDoPrazo);
   } catch (erro) {
     mensagemDashboard.innerText = erro.message;
     mensagemDashboard.classList.remove("d-none");

@@ -156,7 +156,8 @@ export function rotasDashboard(app: Express) {
       (todasResult.rows ?? []).forEach(function (demanda: any) {
         const coluna = colunas[demanda.status];
 
-        if (demanda.prioridade === "Crítica") {
+        // só conta as críticas em aberto (Concluída e Cancelada não entram)
+        if (demanda.prioridade === "Crítica" && demanda.status !== "Concluída" && demanda.status !== "Cancelada") {
           coluna.criticas++;
         }
 
