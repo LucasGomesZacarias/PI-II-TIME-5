@@ -69,15 +69,20 @@
             </form>
         </section>
 
-        <!-- Membros podem avançar o status das demandas atribuídas a eles. -->
+        <!-- Membros avançam o status das demandas atribuídas a eles.
+             Líder e Administrador também concluem (em revisão) e cancelam. -->
         <section id="secao-status" hidden>
             <h3>Atualizar status</h3>
             <form id="formulario-status">
                 <label for="novo-status">Novo status</label>
                 <select id="novo-status" required></select>
                 <button class="botao" type="submit">Atualizar status</button>
-                <p id="mensagem-status" role="status"></p>
             </form>
+            <div class="acoes-status">
+                <button id="botao-concluir" class="botao" type="button" hidden>Concluir demanda</button>
+                <button id="botao-cancelar-demanda" class="botao botao-secundario" type="button" hidden>Cancelar demanda</button>
+            </div>
+            <p id="mensagem-status" role="status"></p>
         </section>
 
         <!-- Reunião 4: exibição e formulário de comentários. -->

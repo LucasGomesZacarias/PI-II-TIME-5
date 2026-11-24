@@ -163,35 +163,71 @@ async function iniciar() {
         elemento("#prazo-demanda").textContent = data(demanda.prazo);
         elemento("#detalhes").hidden = false;
         elemento("#secao-comentarios").hidden = false;
-        if (usuario && usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id) {
-            let proximoStatus = "";
-            if (demanda.status === "Aberta") proximoStatus = "Em andamento";
-            if (demanda.status === "Em andamento") proximoStatus = "Em revisão";
-            if (proximoStatus) {
-                const opcao = document.createElement("option");
-                opcao.value = proximoStatus;
-                opcao.textContent = proximoStatus;
-                elemento("#novo-status").append(opcao);
-                elemento("#secao-status").hidden = false;
-                elemento("#formulario-status").addEventListener("submit", async function (evento) {
-                    evento.preventDefault();
-                    const botao = elemento("#formulario-status").querySelector("button");
-                    botao.disabled = true;
-                    try {
-                        const resposta = await fetch(enderecoApi + caminho + "/status", {
-                            method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ status: elemento("#novo-status").value })
-                        });
-                        const resultado = await resposta.json();
-                        if (!resposta.ok) throw new Error(resultado.mensagem || "Não foi possível atualizar o status.");
-                        window.location.reload();
-                    } catch (erro) {
-                        elemento("#mensagem-status").textContent = erro instanceof Error ? erro.message : "Não foi possível atualizar o status.";
-                        botao.disabled = false;
-                    }
+        // Administrador e Líder fazem qualquer passo do ciclo de vida; o Membro só os dois primeiros.
+        const ehGestor = usuario && (usuario.perfil === "Administrador" || usuario.perfil === "Líder de Projeto");
+        const ehMembroResponsavel = usuario && usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id;
+
+        // Próximos status que aparecem no seletor
+        let proximoStatus = "";
+        if ((ehGestor || ehMembroResponsavel) && demanda.status === "Aberta") proximoStatus = "Em andamento";
+        if ((ehGestor || ehMembroResponsavel) && demanda.status === "Em andamento") proximoStatus = "Em revisão";
+        // Em revisão: o Administrador e o Líder podem devolver a demanda para Em andamento
+        if (ehGestor && demanda.status === "Em revisão") proximoStatus = "Em andamento";
+
+        // Concluir e cancelar são só do Administrador e do Líder
+        const podeConcluir = ehGestor && demanda.status === "Em revisão";
+        const podeCancelar = ehGestor && demanda.status !== "Concluída" && demanda.status !== "Cancelada";
+
+        // Envia o novo status para o servidor e recarrega a página
+        async function atualizarStatus(novoStatus) {
+            try {
+                const resposta = await fetch(enderecoApi + caminho + "/status", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: novoStatus })
                 });
+                const resultado = await resposta.json();
+                if (!resposta.ok) throw new Error(resultado.mensagem || "Não foi possível atualizar o status.");
+                window.location.reload();
+            } catch (erro) {
+                elemento("#mensagem-status").textContent = erro instanceof Error ? erro.message : "Não foi possível atualizar o status.";
             }
+        }
+
+        if (proximoStatus || podeConcluir || podeCancelar) {
+            elemento("#secao-status").hidden = false;
+        }
+
+        if (proximoStatus) {
+            const opcao = document.createElement("option");
+            opcao.value = proximoStatus;
+            opcao.textContent = demanda.status === "Em revisão" ? "Voltar para Em andamento" : proximoStatus;
+            elemento("#novo-status").append(opcao);
+            elemento("#formulario-status").addEventListener("submit", function (evento) {
+                evento.preventDefault();
+                atualizarStatus(elemento("#novo-status").value);
+            });
+        } else {
+            // sem próximo passo (ex.: só cancelar), o seletor não aparece
+            elemento("#formulario-status").hidden = true;
+        }
+
+        if (podeConcluir) {
+            elemento("#botao-concluir").hidden = false;
+            elemento("#botao-concluir").addEventListener("click", function () {
+                if (window.confirm("Concluir esta demanda? Depois de concluída ela não pode mais mudar de status.")) {
+                    atualizarStatus("Concluída");
+                }
+            });
+        }
+
+        if (podeCancelar) {
+            elemento("#botao-cancelar-demanda").hidden = false;
+            elemento("#botao-cancelar-demanda").addEventListener("click", function () {
+                if (window.confirm("Cancelar esta demanda? Depois de cancelada ela não pode mais mudar de status.")) {
+                    atualizarStatus("Cancelada");
+                }
+            });
         }
         if (usuario) {
             try {

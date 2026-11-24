@@ -259,6 +259,14 @@ section p {
     gap: 10px;
 }
 
+/* Botões de concluir e cancelar a demanda, logo abaixo do seletor de status. */
+.acoes-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
 #novo-status {
     padding: 9px;
     border: 1px solid #454255;
