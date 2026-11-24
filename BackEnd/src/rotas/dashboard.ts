@@ -3,6 +3,7 @@
 
 import { Express, Request, Response } from "express";
 import { getConn } from "../db";
+import { exigirLogin } from "../autenticacao";
 
 // Representa cada linha retornada pelas consultas de contagem.
 type LinhaContagem = {
@@ -27,8 +28,8 @@ function criarContagens(valores: string[], linhas: LinhaContagem[]) {
 
 // Registra as rotas relacionadas ao dashboard.
 export function rotasDashboard(app: Express) {
-  // Retorna todos os dados necessários para montar o dashboard.
-  app.get("/dashboard", async (_req: Request, res: Response) => {
+  // Retorna todos os dados necessários para montar o dashboard (só para quem fez login).
+  app.get("/dashboard", exigirLogin, async (_req: Request, res: Response) => {
     let conn;
 
     try {
