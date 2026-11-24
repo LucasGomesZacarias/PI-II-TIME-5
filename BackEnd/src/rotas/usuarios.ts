@@ -101,8 +101,8 @@ export function rotasUsuarios(app: Express) {
         });
     });
 
-    // lista os usuários pré-cadastrados (sem a senha)
-    app.get("/usuarios", async (_req: Request, res: Response) => {
+    // lista os usuários pré-cadastrados, sem a senha (só para quem fez login)
+    app.get("/usuarios", exigirLogin, async (_req: Request, res: Response) => {
         let conn;
 
         try {

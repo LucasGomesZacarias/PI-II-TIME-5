@@ -1,13 +1,14 @@
 // Autor: Lucas Gomes Zacarias - RA 26003288
 import { Express, Request, Response } from "express";
 import { getConn } from "../db";
+import { exigirLogin } from "../autenticacao";
 
 // cadastra a rota da tela de listagem de demandas no app do servidor
 export function rotasListagemDemanda(app: Express) {
 
     // lista as demandas com filtros, busca textual e ordenação
     // exemplo: /demandas?status=Aberta&prioridade=Alta&busca=prazo&ordenarPor=prazo&direcao=asc
-    app.get("/demandas", async (req: Request, res: Response) => {
+    app.get("/demandas", exigirLogin, async (req: Request, res: Response) => {
         // pega os parâmetros enviados na URL
         const { status, prioridade, tipo, responsavelId, projetoId, busca, ordenarPor, direcao } = req.query;
 

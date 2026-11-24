@@ -3,7 +3,7 @@
 import { Express } from "express";
 import { rotasEdicaoReal } from "./edicaoReal";
 import { getConn } from "../db";
-import { buscarUsuarioLogado } from "../autenticacao";
+import { buscarUsuarioLogado, exigirLogin } from "../autenticacao";
 import { ehPerfilValido, podeFazer } from "../permissoes";
 import { demandasTeste, comentarioTeste, usuariosTeste } from "../dados/dadosTeste";
 
@@ -43,8 +43,8 @@ export function rotasDetalhesDemanda(app: Express) {
     rotasEdicaoReal(app);
 
     // Reunião 4: busca uma demanda pelo identificador.
-    app.get("/demandas/:id", async (req, res) => {
-        const id = lerId(req.params.id);
+    app.get("/demandas/:id", exigirLogin, async (req, res) => {
+        const id = lerId(String(req.params.id));
 
         if (id === null) {
             return res.status(400).json({ mensagem: "ID inválido"});

@@ -2,12 +2,14 @@
 import { Express, Request, Response } from "express";
 import { getConn } from "../db";
 import { buscarFeriadoNacional } from "../feriados";
+import { exigirLogin } from "../autenticacao";
+import { podeFazer } from "../permissoes";
 
 // cadastra as rotas da tela de cadastro de demanda no app do servidor
 export function rotasCadastroDemanda(app: Express) {
 
-    // lista os projetos pré-cadastrados no banco
-    app.get("/projetos", async (req: Request, res: Response) => {
+    // lista os projetos pré-cadastrados no banco (só para quem fez login)
+    app.get("/projetos", exigirLogin, async (req: Request, res: Response) => {
         let conn;
 
         try {
@@ -26,8 +28,15 @@ export function rotasCadastroDemanda(app: Express) {
         }
     });
 
-    // cadastra uma nova demanda no banco
-    app.post("/demandas", async (req: Request, res: Response) => {
+    // cadastra uma nova demanda no banco (só para quem fez login)
+    app.post("/demandas", exigirLogin, async (req: Request, res: Response) => {
+        // só Administrador e Líder de Projeto criam demandas
+        const usuario = req.session.usuario;
+
+        if (!usuario || !podeFazer(usuario.perfil, "criar_demanda")) {
+            return res.status(403).json({ mensagem: "Você não tem permissão para criar demandas" });
+        }
+
         // pega os dados enviados pela tela
         const { titulo, descricao, tipo, prioridade, projetoId, responsavelId, prazo } = req.body;
 
