@@ -1,4 +1,4 @@
-/* Integração da tela de detalhes: Augusto Henrique Marçura. */
+/* Autor: Augusto Henrique Marçura. */
 * {
     margin: 0;
     padding: 0;
@@ -139,70 +139,9 @@ section h2 {
     background-color: #8566ff;
 }
 
-.botao-secundario {
-    background-color: transparent;
-    color: #edecf3;
-    border-color: #9a97ac;
-}
-
 .aviso {
     margin-top: 20px;
     color: #ff9f40;
-}
-
-/* Organiza os campos e as ações do formulário de edição */
-.formulario-edicao {
-    display: grid;
-    gap: 10px;
-    margin-top: 28px;
-    padding-top: 20px;
-    border-top: 1px solid #2c2a3a;
-}
-
-.formulario-edicao h3 {
-    margin: 0 0 8px;
-}
-
-.formulario-edicao label {
-    font-size: 14px;
-}
-
-.formulario-edicao input,
-.formulario-edicao textarea {
-    width: 100%;
-    padding: 11px;
-    border: 1px solid #514d68;
-    border-radius: 5px;
-    background-color: #1e1d29;
-    color: #edecf3;
-    font: inherit;
-}
-
-.formulario-edicao input:focus-visible,
-.formulario-edicao textarea:focus-visible {
-    outline: 2px solid #8566ff;
-}
-
-.formulario-edicao .is-invalid {
-    border-color: #ff7272;
-}
-
-.formulario-edicao .invalid-feedback {
-    display: none;
-    margin: -6px 0 2px;
-    color: #ff9b9b;
-    font-size: 13px;
-}
-
-.formulario-edicao .invalid-feedback:not(:empty) {
-    display: block;
-}
-
-.acoes-edicao {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 8px;
 }
 
 section h3 {
@@ -242,6 +181,7 @@ section p {
     background-color: #1e1d29;
 }
 
+/* Distribui os dados da demanda na tela de detalhes. */
 .informacoes {
     display: flex;
     flex-wrap: wrap;
@@ -276,44 +216,58 @@ section p {
     font: inherit;
 }
 
+/* Organiza o campo de comentário e os comentários recebidos. */
 .comentarios h3 {
     margin-top: 0;
     font-size: 18px;
 }
 
 #formulario-comentario {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    margin-top: 20px;
+    display: grid;
+    margin-top: 24px;
+}
+
+#formulario-comentario label {
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 #texto-comentario {
-    box-sizing: border-box;
     width: 100%;
-    min-height: 100px;
-    padding: 12px;
-    border: 1px solid #454255;
-    border-radius: 6px;
-    background-color: #1e1d29;
+    min-height: 112px;
+    padding: 12px 14px;
+    border: 1px solid #595567;
+    border-radius: 8px;
+    background-color: #111018;
     color: #edecf3;
     font: inherit;
+    line-height: 1.5;
     resize: vertical;
 }
 
 #texto-comentario:focus-visible {
-    outline: 2px solid #8566ff;
+    outline: 2px solid #a48cff;
     outline-offset: 2px;
 }
 
 #texto-comentario:disabled {
-    opacity: 0.65;
+    opacity: 0.6;
+    resize: none;
+}
+
+#erro-comentario {
+    color: #ff929e;
+    font-size: 14px;
 }
 
 #erro-comentario:not(:empty) {
-    color: #edecf3;
-    margin: 0;
+    margin-top: 8px;
+}
+
+#formulario-comentario .botao {
+    justify-self: end;
+    margin-top: 12px;
 }
 
 .comentario {
@@ -334,6 +288,7 @@ section p {
     margin-top: 8px;
 }
 
+/* Apresenta o histórico de alterações da demanda. */
 .historico h3 {
     margin-top: 0;
     font-size: 18px;
