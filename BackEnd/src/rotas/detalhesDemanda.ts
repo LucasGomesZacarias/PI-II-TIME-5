@@ -1,9 +1,9 @@
 // Autor: Augusto Henrique Marçura
 
-import { Express } from "express";
+import { Express, Request, Response } from "express";
 import { rotasEdicaoReal } from "./edicaoDemanda";
 import { getConn } from "../db";
-import { buscarUsuarioLogado } from "../autenticacao";
+import { exigirLogin } from "../autenticacao";
 import { ehPerfilValido, podeFazer } from "../permissoes";
 
 // Aceita apenas identificadores inteiros positivos.
@@ -22,9 +22,14 @@ export function rotasDetalhesDemanda(app: Express) {
     rotasEdicaoReal(app);
 
     // Reunião 4: busca uma demanda pelo identificador.
-    app.get("/demandas/:id", async function (req, res) {
+    app.get("/demandas/:id", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para ver a demanda." });
+        }
+
         // Valida o ID recebido na URL antes de acessar o banco.
-        const id = lerId(req.params.id);
+        const id = lerId(String(req.params.id));
 
         if (id === null) {
             return res.status(400).json({ mensagem: "ID inválido"});
@@ -35,11 +40,7 @@ export function rotasDetalhesDemanda(app: Express) {
 
         try {
             conn = await getConn();
-            // Exige login e um dos três perfis do sistema.
-            const usuario = await buscarUsuarioLogado(conn, req);
-            if (!usuario) {
-                return res.status(401).json({ mensagem: "Faça login para ver a demanda." });
-            }
+            // Exige um dos três perfis do sistema.
             if (!ehPerfilValido(usuario.perfil)) {
                 return res.status(403).json({ mensagem: "Você não tem permissão para ver a demanda." });
             }
@@ -100,9 +101,14 @@ export function rotasDetalhesDemanda(app: Express) {
     });
 
     // Reunião 4: lista os comentários da demanda.
-    app.get("/demandas/:id/comentarios", async function (req, res) {
+    app.get("/demandas/:id/comentarios", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para ver os comentários." });
+        }
+
         // Valida o ID recebido na URL antes de acessar o banco.
-        const id = lerId(req.params.id);
+        const id = lerId(String(req.params.id));
 
         if (id === null) {
             return res.status(400).json({ mensagem: "ID inválido"});
@@ -114,10 +120,6 @@ export function rotasDetalhesDemanda(app: Express) {
                 conn = await getConn();
 
                 // A leitura segue as mesmas regras de acesso ao projeto usadas no envio.
-                const usuario = await buscarUsuarioLogado(conn, req);
-                if (!usuario) {
-                    return res.status(401).json({ mensagem: "Faça login para ver os comentários." });
-                }
                 if (!ehPerfilValido(usuario.perfil) || !podeFazer(usuario.perfil, "comentar")) {
                     return res.status(403).json({ mensagem: "Você não tem permissão para ver os comentários." });
                 }
@@ -183,9 +185,14 @@ export function rotasDetalhesDemanda(app: Express) {
     })
 
     // Reunião 4: registra um comentário vinculado à demanda.
-    app.post("/demandas/:id/comentarios", async function (req, res) {
+    app.post("/demandas/:id/comentarios", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para comentar." });
+        }
+
         // Lê o ID da URL e o texto enviado no corpo da requisição.
-        const demandaId = lerId(req.params.id);
+        const demandaId = lerId(String(req.params.id));
         const dados = req.body || {};
         const texto = dados.texto;
 
@@ -215,11 +222,7 @@ export function rotasDetalhesDemanda(app: Express) {
     try {
         conn = await getConn();
 
-        // Só um usuário logado e com permissão para comentar pode continuar.
-        const usuario = await buscarUsuarioLogado(conn, req);
-        if (!usuario) {
-            return res.status(401).json({ mensagem: "Faça login para comentar." });
-        }
+        // Só um usuário com permissão para comentar pode continuar.
         if (!ehPerfilValido(usuario.perfil) || !podeFazer(usuario.perfil, "comentar")) {
             return res.status(403).json({ mensagem: "Você não tem permissão para comentar." });
         }

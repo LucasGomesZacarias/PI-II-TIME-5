@@ -1,8 +1,8 @@
 // Autor: Augusto Henrique Marçura.
-import { Express } from "express";
+import { Express, Request, Response } from "express";
 import { Connection } from "oracledb";
 import { getConn } from "../db";
-import { buscarUsuarioLogado } from "../autenticacao";
+import { exigirLogin } from "../autenticacao";
 import { ehPerfilValido, ehStatusValido, podeFazer, validarTransicao, Status } from "../permissoes";
 import { buscarFeriadoNacional } from "../feriados";
 
@@ -116,10 +116,12 @@ async function participa(conn: Connection, projetoId: number, usuarioId: number)
 
 export function rotasEdicaoReal(app: Express) {
     // Atualiza somente o status; membros não podem alterar os demais campos.
-    app.patch("/demandas/:id/status", async function (req, res) {
+    app.patch("/demandas/:id/status", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        if (!usuario) return res.status(401).json({ mensagem: "Faça login para alterar o status." });
         const id = Number(req.params.id);
         const novoStatus = req.body && req.body.status;
-        if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
+        if (!/^\d+$/.test(String(req.params.id)) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });
         }
         if (typeof novoStatus !== "string" || !ehStatusValido(novoStatus)) {
@@ -128,8 +130,6 @@ export function rotasEdicaoReal(app: Express) {
         let conn;
         try {
             conn = await getConn();
-            const usuario = await buscarUsuarioLogado(conn, req);
-            if (!usuario) return res.status(401).json({ mensagem: "Faça login para alterar o status." });
             if (!ehPerfilValido(usuario.perfil)) return res.status(403).json({ mensagem: "Perfil inválido." });
             // Bloqueia a linha da demanda enquanto o servidor valida e grava a mudança de status.
             const resultado = await conn.execute(
@@ -167,16 +167,16 @@ export function rotasEdicaoReal(app: Express) {
         }
     });
     // Lista o histórico da demanda, do registro mais antigo para o mais novo.
-    app.get("/demandas/:id/historico", async function (req, res) {
+    app.get("/demandas/:id/historico", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        if (!usuario) return res.status(401).json({ mensagem: "Faça login para ver o histórico." });
         const id = Number(req.params.id);
-        if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
+        if (!/^\d+$/.test(String(req.params.id)) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });
         }
         let conn;
         try {
             conn = await getConn();
-            const usuario = await buscarUsuarioLogado(conn, req);
-            if (!usuario) return res.status(401).json({ mensagem: "Faça login para ver o histórico." });
             if (!ehPerfilValido(usuario.perfil) || !podeFazer(usuario.perfil, "ver_historico")) {
                 return res.status(403).json({ mensagem: "Você não tem permissão para ver o histórico." });
             }
@@ -215,16 +215,16 @@ export function rotasEdicaoReal(app: Express) {
     });
 
     // Edição completa da demanda, usada pelo Administrador e pelo Líder.
-    app.put("/demandas/:id", async function (req, res) {
+    app.put("/demandas/:id", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        if (!usuario) return res.status(401).json({ mensagem: "Faça login para editar." });
         const id = Number(req.params.id);
-        if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
+        if (!/^\d+$/.test(String(req.params.id)) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });
         }
         let conn;
         try {
             conn = await getConn();
-            const usuario = await buscarUsuarioLogado(conn, req);
-            if (!usuario) return res.status(401).json({ mensagem: "Faça login para editar." });
             if (!ehPerfilValido(usuario.perfil) || !podeFazer(usuario.perfil, "editar_demanda")) {
                 return res.status(403).json({ mensagem: "Você não tem permissão para editar demandas." });
             }
