@@ -91,7 +91,7 @@ async function carregarDemanda() {
         }
         campoStatus.value = demanda.status;
         campoDescricao.value = demanda.descricao;
-        campoPrazo.value = demanda.prazo ? demanda.prazo.slice(0, 10) : "";
+        campoPrazo.value = demanda.prazo || "";
         formulario.hidden = false;
     } catch (erro) {
         aviso.textContent = erro.message || "Não foi possível carregar a demanda.";
@@ -209,35 +209,16 @@ formulario.addEventListener("submit", async function (event) {
         hoje.setHours(0, 0, 0, 0);
         const dataPrazo = new Date(prazo + "T00:00:00");
 
-        const prazoAtual = demanda && demanda.prazo ? demanda.prazo.slice(0, 10) : "";
+        const prazoAtual = demanda?.prazo || "";
         if (dataPrazo < hoje && prazo !== prazoAtual) {
             mostrarErro(campoPrazo, erroPrazo, "O prazo não pode ser uma data passada.");
             formValido = false;
         }
     }
 
-    // status: precisa ser um dos cinco status previstos no escopo
-    if (status !== "Aberta" && status !== "Em andamento" && status !== "Em revisão" && status !== "Concluída" && status !== "Cancelada") {
+    if (status === "") {
         mostrarErro(campoStatus, erroStatus, "Selecione um status válido.");
         formValido = false;
-    }
-
-    // define os status permitidos a partir do status atual
-    const transicoesPermitidas = {
-        "Aberta": ["Aberta", "Em andamento", "Cancelada"],
-        "Em andamento": ["Em andamento", "Em revisão", "Cancelada"],
-        "Em revisão": ["Em revisão", "Em andamento", "Concluída", "Cancelada"],
-        "Concluída": ["Concluída"],
-        "Cancelada": ["Cancelada"]
-    };
-
-    // impede uma mudança que não esteja no ciclo de vida da demanda
-    if (demanda) {
-        const proximosStatus = transicoesPermitidas[demanda.status];
-        if (!proximosStatus || !proximosStatus.includes(status)) {
-            mostrarErro(campoStatus, erroStatus, "Essa mudança de status não é permitida");
-            formValido = false;
-        }
     }
 
     // descrição: obrigatória, entre 10 e 500 caracteres
@@ -266,7 +247,9 @@ formulario.addEventListener("submit", async function (event) {
         }
         const dados = {
             titulo: titulo, tipo: tipo, prioridade: prioridade, responsavelId: responsavelId,
-            projetoId: projetoId, prazo: prazo || null, status: status, descricao: descricao
+            projetoId: projetoId, prazo: prazo || null, status: status, descricao: descricao,
+            // Envia a versão carregada na abertura do formulário para detectar uma edição feita depois.
+            versaoEdicao: demanda.versaoEdicao
         };
         const botao = formulario.querySelector('button[type="submit"]');
         botao.disabled = true;
@@ -277,7 +260,13 @@ formulario.addEventListener("submit", async function (event) {
                 body: JSON.stringify(dados)
             });
             const resultado = await resposta.json();
-            if (!resposta.ok) throw new Error(resultado.mensagem || "Não foi possível salvar a demanda.");
+            if (!resposta.ok) {
+                if (resultado.campo === "status") {
+                    mostrarErro(campoStatus, erroStatus, resultado.mensagem);
+                    return;
+                }
+                throw new Error(resultado.mensagem || "Não foi possível salvar a demanda.");
+            }
             window.alert(resultado.mensagem);
             await carregarDemanda();
         } catch (erro) {

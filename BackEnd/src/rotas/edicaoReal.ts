@@ -1,4 +1,4 @@
-// Autor: Augusto Henrique Marçura. Edição e histórico no servidor da equipe.
+// Autor: Augusto Henrique Marçura.
 import { Express } from "express";
 import { Connection } from "oracledb";
 import { getConn } from "../db";
@@ -31,12 +31,6 @@ export class ErroEdicao extends Error {
         this.status = status;
     }
 }
-const transicoes: Record<string, string[]> = {
-    "Aberta": ["Aberta", "Em andamento", "Cancelada"],
-    "Em andamento": ["Em andamento", "Em revisão", "Cancelada"],
-    "Em revisão": ["Em revisão", "Em andamento", "Concluída", "Cancelada"],
-    "Concluída": ["Concluída"], "Cancelada": ["Cancelada"]
-};
 const campos = ["titulo", "descricao", "tipo", "prioridade", "projetoId", "responsavelId", "prazo", "status"] as const;
 function dataValida(valor: string): boolean {
     return /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(valor)) && new Date(valor).toISOString().slice(0, 10) === valor;
@@ -56,10 +50,6 @@ export async function prepararEdicao(atual: DemandaEditavel, entrada: DemandaEdi
     if (!tipos.includes(entrada.tipo) || !prioridades.includes(entrada.prioridade)) {
         throw new ErroEdicao(400, "Tipo ou prioridade inválidos.");
     }
-    const proximosStatus = transicoes[atual.status];
-    if (!proximosStatus || !proximosStatus.includes(entrada.status)) {
-        throw new ErroEdicao(400, "Transição de status não permitida.");
-    }
     if (!Number.isSafeInteger(entrada.projetoId) || entrada.projetoId <= 0 || !(await deps.projetoExiste(entrada.projetoId))) {
         throw new ErroEdicao(400, "Projeto não encontrado.");
     }
@@ -68,11 +58,11 @@ export async function prepararEdicao(atual: DemandaEditavel, entrada: DemandaEdi
             throw new ErroEdicao(400, "Responsável não encontrado.");
         }
     }
-    if (entrada.prazo !== null) {
+    if (entrada.prazo !== null && entrada.prazo !== atual.prazo) {
         if (typeof entrada.prazo !== "string" || !dataValida(entrada.prazo)) {
             throw new ErroEdicao(400, "Prazo inválido.");
         }
-        // Consulte também quando o prazo não mudou; a API externa deve falhar de forma explícita.
+        // Um prazo já salvo não depende de nova consulta para editar os demais campos.
         let feriado: string | null;
         try {
             feriado = await deps.feriadoNacional(entrada.prazo);
@@ -134,6 +124,7 @@ export function rotasEdicaoReal(app: Express) {
             const usuario = await buscarUsuarioLogado(conn, req);
             if (!usuario) return res.status(401).json({ mensagem: "Faça login para alterar o status." });
             if (!ehPerfilValido(usuario.perfil)) return res.status(403).json({ mensagem: "Perfil inválido." });
+            // Bloqueia a linha da demanda enquanto o servidor valida e grava a mudança de status.
             const resultado = await conn.execute(
                 `SELECT idprojeto AS "projetoId", idusuario AS "responsavelId", status AS "status"
                  FROM demanda WHERE id_demanda = :id FOR UPDATE`, { id }
@@ -200,6 +191,7 @@ export function rotasEdicaoReal(app: Express) {
 
     app.put("/demandas/:id", async function (req, res) {
         const id = Number(req.params.id);
+        const mensagemConflito = "A demanda foi alterada desde que você abriu a edição. Recarregue a página e confira os dados antes de salvar novamente.";
         if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });
         }
@@ -213,14 +205,31 @@ export function rotasEdicaoReal(app: Express) {
             }
             const resultado = await conn.execute(
                 `SELECT titulo AS "titulo", descricao AS "descricao", tipo AS "tipo", prioridade AS "prioridade",
-                        idprojeto AS "projetoId", idusuario AS "responsavelId", TO_CHAR(prazo, 'YYYY-MM-DD') AS "prazo", status AS "status"
-                 FROM demanda WHERE id_demanda = :id FOR UPDATE`, { id }
+                        idprojeto AS "projetoId", idusuario AS "responsavelId", TO_CHAR(prazo, 'YYYY-MM-DD') AS "prazo",
+                        status AS "status", TO_CHAR(data_atualizacao, 'YYYYMMDDHH24MISSFF9') AS "versaoEdicao"
+                 FROM demanda WHERE id_demanda = :id`, { id }
             );
             if (!resultado.rows || resultado.rows.length === 0) return res.status(404).json({ mensagem: "Demanda não encontrada." });
-            const atual = resultado.rows[0] as DemandaEditavel;
+            const atual = resultado.rows[0] as DemandaEditavel & { versaoEdicao: string };
             const vinculado = usuario.perfil === "Administrador" || await participa(conn, atual.projetoId, usuario.id);
             if (!vinculado) return res.status(403).json({ mensagem: "Você não participa deste projeto." });
-            const entrada = req.body as DemandaEditavel;
+            const entrada = req.body as (DemandaEditavel & { versaoEdicao?: unknown }) | undefined;
+            if (!entrada || typeof entrada.versaoEdicao !== "string" || !entrada.versaoEdicao) {
+                return res.status(400).json({ mensagem: "Recarregue a página para obter a versão atual da demanda." });
+            }
+            const versaoEdicao = entrada.versaoEdicao;
+            if (versaoEdicao !== atual.versaoEdicao) {
+                return res.status(409).json({ mensagem: mensagemConflito });
+            }
+            if (!ehStatusValido(atual.status) || !ehStatusValido(entrada.status)) {
+                return res.status(400).json({ mensagem: "Selecione um status válido.", campo: "status" });
+            }
+            if (atual.status !== entrada.status) {
+                const transicao = validarTransicao(usuario.perfil, atual.status as Status, entrada.status as Status, { vinculadoAoProjeto: vinculado });
+                if (!transicao.permitido) {
+                    return res.status(400).json({ mensagem: transicao.motivo, campo: "status" });
+                }
+            }
             const preparado = await prepararEdicao(atual, entrada, usuario.id, {
                 projetoExiste: async function (projetoId) {
                     const r = await conn!.execute('SELECT id_projeto FROM projeto WHERE id_projeto = :id', { id: projetoId });
@@ -236,10 +245,6 @@ export function rotasEdicaoReal(app: Express) {
                 !(await participa(conn, preparado.demanda.projetoId, usuario.id))) {
                 return res.status(403).json({ mensagem: "Você não participa do projeto escolhido." });
             }
-            if (atual.status !== preparado.demanda.status) {
-                const transicao = validarTransicao(usuario.perfil, atual.status as Status, preparado.demanda.status as Status, { vinculadoAoProjeto: vinculado });
-                if (!transicao.permitido) return res.status(403).json({ mensagem: transicao.motivo });
-            }
             // O histórico guarda o texto inteiro, incluindo caracteres acentuados.
             for (const alteracao of preparado.historico) {
                 const anterior = alteracao.anterior === null ? "" : String(alteracao.anterior);
@@ -250,13 +255,19 @@ export function rotasEdicaoReal(app: Express) {
             }
             if (preparado.historico.length === 0) return res.status(200).json({ mensagem: "Nenhum dado foi alterado.", alterada: false });
             const d = preparado.demanda;
-            await conn.execute(
+            // Confere a versão também na gravação, pois outra edição pode ter sido salva após a leitura.
+            const atualizacao = await conn.execute(
                 `UPDATE demanda SET titulo = :titulo, descricao = :descricao, tipo = :tipo, prioridade = :prioridade,
                  idprojeto = :projetoId, idusuario = :responsavelId, prazo = TO_DATE(:prazo, 'YYYY-MM-DD'),
-                 status = :status, data_atualizacao = SYSTIMESTAMP WHERE id_demanda = :id`,
+                 status = :status, data_atualizacao = SYSTIMESTAMP
+                 WHERE id_demanda = :id AND TO_CHAR(data_atualizacao, 'YYYYMMDDHH24MISSFF9') = :versaoEdicao`,
                 { titulo: d.titulo, descricao: d.descricao, tipo: d.tipo, prioridade: d.prioridade,
-                  projetoId: d.projetoId, responsavelId: d.responsavelId, prazo: d.prazo, status: d.status, id: id }
+                  projetoId: d.projetoId, responsavelId: d.responsavelId, prazo: d.prazo, status: d.status, id: id, versaoEdicao }
             );
+            if (atualizacao.rowsAffected !== 1) {
+                return res.status(409).json({ mensagem: mensagemConflito });
+            }
+            // A edição e o histórico são confirmados juntos. Se a gravação falhar, o rollback desfaz os dois.
             for (const alteracao of preparado.historico) {
                 await conn.execute(
                     `INSERT INTO historico_demanda (idusuario, iddemanda, tipo_alteracao, valor_anterior, valor_novo)

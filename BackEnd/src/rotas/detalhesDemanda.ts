@@ -52,9 +52,10 @@ export function rotasDetalhesDemanda(app: Express) {
                 d.idusuario AS "responsavelId",
                 p.nome AS "projetoNome",
                 u.nome AS "responsavelNome",
-                d.prazo AS "prazo",
+                TO_CHAR(d.prazo, 'YYYY-MM-DD') AS "prazo",
                 d.data_criacao AS "dataCriacao",
-                d.data_atualizacao AS "dataAtualizacao"
+                d.data_atualizacao AS "dataAtualizacao",
+                TO_CHAR(d.data_atualizacao, 'YYYYMMDDHH24MISSFF9') AS "versaoEdicao"
         FROM demanda d
         JOIN projeto p ON p.id_projeto = d.idprojeto
         LEFT JOIN usuario u ON u.id_usuario = d.idusuario
@@ -217,6 +218,7 @@ export function rotasDetalhesDemanda(app: Express) {
             }
         }
 
+        // A demanda vem do ID na URL e o autor vem da sessão do usuário.
         await conn.execute(
             `INSERT INTO comentario (iddemanda, idusuario, texto)
              VALUES (:demandaId, :usuarioId, :texto)`,
