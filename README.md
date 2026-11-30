@@ -12,9 +12,9 @@ Cada integrante foi responsável pelo desenvolvimento completo (frontend, regras
 
 | Integrante | Responsabilidades e Artefatos Principais |
 | :--- | :--- |
-| **Augusto Henrique Marçura** | Tela de Detalhes da Demanda (`detalhes_demanda/`), edição completa de demandas, transições de status, comentários e histórico atômico de alterações (`BackEnd/src/rotas/detalhesDemanda.ts`, `edicaoReal.ts`). |
+| **Augusto Henrique Marçura** | Tela de Detalhes da Demanda (`detalhes_demanda/`), edição completa de demandas, transições de status, comentários e histórico atômico de alterações (`BackEnd/src/rotas/detalhesDemanda.ts`, `edicaoDemanda.ts`). |
 | **Felipe Evangelista Cruz** | Telas de Cadastro e Edição de Demanda (`CadastroDemanda/`, `EdicaoDemanda/`), pool de conexão Oracle (`BackEnd/src/db.ts`), integração com API externa de feriados (`feriados.ts`), utilitário de hash (`gerar_hash.ts`) e rotas de cadastro (`cadastroDemanda.ts`). |
-| **Gabriel Grigoletto Ribas** | Tela Inicial / Dashboard gerencial (`Dashboard/`), gráficos/indicadores de distribuição por status, prioridade, tipo, demandas críticas e próximas do prazo (`BackEnd/src/rotas/dashboard.ts`). |
+| **Gabriel Grigoletto Ribas** | Tela Inicial / Dashboard gerencial (`Dashboard/`), indicadores de distribuição por status, prioridade, tipo, demandas críticas e próximas do prazo (`BackEnd/src/rotas/dashboard.ts`). |
 | **Lucas Gomes Zacarias** | Tela de Listagem de Demandas (`ListagemDemandas/`), Web Components reutilizáveis (`componentes/`), filtros, busca textual, ordenação e servidor principal Express (`BackEnd/src/server.ts`, `listagemDemanda.ts`). |
 | **Luiz Felipe da Conceição** | Tela de Login e Cadastro (`telaLogin/`), Tela de Projetos (`Projetos/`), modelagem/carga inicial SQL (`BackEnd/sql/schema.sql`), sessão, autenticação e matriz de permissões (`autenticacao.ts`, `permissoes.ts`, `projetos.ts`, `telaLogin.ts`, `usuarios.ts`). |
 
@@ -52,14 +52,14 @@ Cada integrante foi responsável pelo desenvolvimento completo (frontend, regras
 PI-II-TIME-5/
 ├── BackEnd/
 │   ├── sql/
+│   │   ├── schema.sql       # Script único de criação das tabelas
 │   │   └── seed.sql         # Script versionado de carga inicial (perfis, projetos e demandas)
-│   │   └── schema.sql       # Script único de criação das tabelas
 │   ├── src/
 │   │   ├── rotas/
 │   │   │   ├── cadastroDemanda.ts   # Rotas de criação de demandas e listagem de projetos
 │   │   │   ├── dashboard.ts         # Rota de indicadores consolidados do Dashboard
 │   │   │   ├── detalhesDemanda.ts   # Rotas de detalhes e comentários da demanda
-│   │   │   ├── edicaoReal.ts        # Rotas de edição completa, status e histórico
+│   │   │   ├── edicaoDemanda.ts     # Rotas de edição completa, status e histórico
 │   │   │   ├── listagemDemanda.ts   # Rota de listagem com filtros, busca e ordenação
 │   │   │   ├── projetos.ts          # Rotas de gestão de projetos e membros
 │   │   │   ├── telaLogin.ts         # Entrega e proteção das páginas estáticas do frontend
@@ -92,18 +92,25 @@ Antes de iniciar, certifique-se de ter instalado em sua máquina:
 * **Git**
 * **Visual-Studio-Code**
 * **SGBD Relacional** (Acesso a uma instância do Oracle Database (local ou servidor institucional/VPN))
-* **Ambiente de Execução** (Node.js (versão LTS vigente, ex.: v20 ou v22) e npm. / Navegador web moderno (Chrome, Edge, Firefox).)
+* **Ambiente de Execução** (Node.js (versão LTS vigente) e npm. / Navegador web moderno (Chrome, Edge, Firefox).)
 ---
 
 ## 1. Instalação
 
-1. Clone o repositório para sua máquina local:
+1. Clone o repositório e entre na pasta:
    ```bash
-   git clone <URL_DO_REPOSITORIO>
+   git clone https://github.com/LucasGomesZacarias/PI-II-TIME-5.git
+   cd PI-II-TIME-5
    ```
 
-2. Instale as dependências do projeto na pasta :
+2. Se a versão final ainda não estiver na `main`, mude para a branch de desenvolvimento:
    ```bash
+   git switch desenvolvimento
+   ```
+
+3. Instale as dependências do backend:
+   ```bash
+   cd BackEnd
    npm install
    ```
 
@@ -111,72 +118,71 @@ Antes de iniciar, certifique-se de ter instalado em sua máquina:
 
 ## 2. Criação do Banco de Dados e Carga Inicial
 
-Os scripts SQL de estrutura e população inicial estão versionados na pasta `database/` deste repositório.
+O banco utilizado é o **Oracle**. Os scripts estão na pasta `BackEnd/sql/`.
 
-1. Acesse o cliente do seu banco de dados (via terminal, MySQL Workbench, pgAdmin ou DBeaver) e crie o banco de dados:
-   ```sql
-   CREATE DATABASE gestao_demandas;
-   USE gestao_demandas;
-   ```
+1. Conecte-se ao Oracle com um usuário cujo esquema ainda não tenha as tabelas do sistema (pelo SQL Developer, pela extensão do Oracle no VS Code ou pelo SQL*Plus).
 
-2. Execute o script de **criação das tabelas**:
-   ```bash
-   mysql -u seu_usuario -p gestao_demandas < database/01_schema.sql
-   ```
-   *(Ou importe e execute o arquivo `database/schema.sql` diretamente pela sua interface gráfica).*
+2. Execute o arquivo `BackEnd/sql/schema.sql`, que cria todas as tabelas.
 
-3. Execute o script de **carga inicial dos dados**:
-   ```bash
-   mysql -u seu_usuario -p gestao_demandas < database/seed.sql
-   ```
+3. Em seguida, execute o arquivo `BackEnd/sql/seed.sql`, que insere os usuários, o projeto e as demandas de teste.
+
+Os arquivos devem ser executados nessa ordem e lidos em UTF-8, pois há textos com acentos que o banco confere.
 
 ---
 
 ## 3. Configuração da Conexão
 
-1. Na raiz do projeto, crie um arquivo `.env` a partir do arquivo de exemplo:
-   ```bash
-   cp .env.example .env
+1. Crie o arquivo `.env` dentro da pasta `BackEnd/`, com o conteúdo abaixo:
+   ```env
+   ORACLE_HOST=localhost
+   ORACLE_PORT=1521
+   ORACLE_SERVICE=nome_do_servico
+   ORACLE_USER=seu_usuario
+   ORACLE_PASSWORD=sua_senha
+   SESSION_SECRET=
    ```
 
-2. Preencha as credenciais de acesso ao banco de dados no arquivo `.env` (ou no arquivo de configuração da aplicação):
-   ```env
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_NAME=gestao_demandas
-   DB_USER=seu_usuario
-   DB_PASSWORD=sua_senha
-   PORT=3000
+2. Preencha o endereço, o serviço, o usuário e a senha do seu Oracle.
+
+3. Gere um valor para `SESSION_SECRET` (mínimo de 32 caracteres) com o comando abaixo e cole no arquivo:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
+
+O arquivo `.env` contém senhas e não é enviado para o Git.
 
 ---
 
-## 4. Execução do Sistema para Testes 
+## 4. Execução do Sistema para Testes
 
-1. Inicie o servidor da aplicação:
+1. Dentro da pasta `BackEnd/`, inicie o servidor:
    ```bash
    npm run dev
    ```
-   *(Ou inicie via Live Server / comando equivalente do back-end).*
 
-2. Abra o navegador e acesse:
+2. Aguarde a mensagem `Servidor rodando na porta 3000`.
+
+3. Abra o navegador em:
    ```text
-   http://localhost:3000
+   http://localhost:3000/login
    ```
+
+O mesmo servidor entrega a API e as telas, então não é necessário usar o Live Server. É preciso ter acesso à internet para carregar o Bootstrap e consultar os feriados na BrasilAPI.
 
 ### Usuários Pré-Cadastrados para Teste
 
-O banco já possui usuários ativos para os três perfis exigidos, permitindo validar imediatamente as permissões e fluxos do sistema:
-
-| Perfil | Nome | E-mail / Login | Senha | Permissões Principais |
+| Perfil | Nome | E-mail | Senha | O que pode fazer |
 | :--- | :--- | :--- | :--- | :--- |
-| **Administrador** | Admin Sistema | `admin@sistema.com` | `123456` | Gestão completa de usuários, projetos, demandas e visualização global do dashboard. |
-| **Líder de Projeto** | Líder Projeto | `lider@sistema.com` | `123456` | Criação/edição de projetos, atribuição de demandas e acompanhamento de métricas da equipe. |
-| **Membro da Equipe** | Membro Equipe | `membro@sistema.com` | `123456` | Visualização das demandas atribuídas, atualização de status e registro de progresso. |
+| **Administrador** | Ana Administradora | `admin@nexo.com` | `Admin@123` | Ver todos os projetos e demandas, criar, editar e cancelar demandas e gerenciar equipes de projetos. |
+| **Líder de Projeto** | Lucas Lider | `lider@nexo.com` | `Lider@123` | Criar projetos, gerenciar membros e criar, editar e cancelar demandas dos seus projetos. |
+| **Membro da Equipe** | Maria Membro | `membro@nexo.com` | `Membro@123` | Ver demandas, comentar, consultar o histórico e avançar o status das demandas atribuídas a ele. |
 
-### Dados Pré-Cadastrados no Banco (Cenário de Demonstração)
+### Dados Pré-Cadastrados no Banco
 
-Para facilitar a avaliação funcional sem necessidade de cadastro manual prévio, a carga inicial (`seed.sql`) contempla:
+O script `seed.sql` cria o projeto **Nexo**, vincula o Líder e o Membro a ele e cadastra três demandas, com prazos calculados a partir do dia da execução:
 
-* **Projetos ativos e concluídos** vinculados aos líderes e membros da equipe.
-* **Massa variada de demandas** distribuídas entre diferentes status (*A Fazer*, *Em Andamento*, *Em Revisão*, *Concluído*), prioridades (*Baixa*, *Média*, *Alta*, *Urgente*), prazos e responsáveis — permitindo demonstrar **filtros combinados, buscas por palavra-chave, ordenação por colunas e os indicadores consolidados do Dashboard**.
+| Demanda | Tipo | Prioridade | Status | Responsável |
+| :--- | :--- | :--- | :--- | :--- |
+| Corrigir erro no login | Defeito | Crítica | Em andamento | Maria Membro |
+| Criar tela de projetos | Tarefa | Alta | Aberta | Lucas Lider |
+| Documentar a API | Documentação | Baixa | Em revisão | Maria Membro |
