@@ -5,7 +5,6 @@ import { rotasEdicaoReal } from "./edicaoReal";
 import { getConn } from "../db";
 import { buscarUsuarioLogado } from "../autenticacao";
 import { ehPerfilValido, podeFazer } from "../permissoes";
-import { demandasTeste, comentarioTeste, usuariosTeste } from "../dados/dadosTeste";
 
 // Aceita apenas identificadores inteiros positivos.
 function lerId(valor: string): number | null {
@@ -15,30 +14,6 @@ function lerId(valor: string): number | null {
         return null;
     }
     return id;
-}
-
-// Busca as alterações registradas para uma demanda
- export async function buscarHistorico(demandaId: number){
-    const conexao = await getConn();
-
-    try{
-        const resultado = await conexao.execute(
-    `SELECT h.tipo_alteracao AS "campo",
-            h.valor_anterior AS "valorAnterior",
-            h.valor_novo AS "valorNovo",
-            h.data_hora AS "dataAlteracao",
-            u.nome AS "autor"
-    FROM historico_demanda h
-    JOIN usuario u ON u.id_usuario = h.idusuario
-    WHERE h.iddemanda = :demandaId
-    ORDER BY h.data_hora, h.id_historico`,
-                { demandaId }
-        );
-
-        return resultado.rows || [];
-    } finally {
-        await conexao.close();
-    }
 }
 
 //Reúne as rotas responsáveis pelos detalhes da demanda
@@ -51,18 +26,6 @@ export function rotasDetalhesDemanda(app: Express) {
 
         if (id === null) {
             return res.status(400).json({ mensagem: "ID inválido"});
-        }
-
-        // No modo de teste, procura a demanda no array em memória
-        if (process.env.DADOS_EM_MEMORIA === "true") {
-            const demanda = demandasTeste.find(function (item) { return item.id === id; });
-
-            if (!demanda) {
-                return res.status(404).json({
-                    mensagem: "Demanda não encontrada"
-                });
-            }
-            return res.status(200).json(demanda);
         }
 
         // Consulta os dados no Oracle e confere o acesso ao projeto.
@@ -132,7 +95,6 @@ export function rotasDetalhesDemanda(app: Express) {
             return res.status(400).json({ mensagem: "ID inválido"});
         }
 
-        if (process.env.DADOS_EM_MEMORIA !== "true") {
             let conn;
 
             try {
@@ -193,49 +155,18 @@ export function rotasDetalhesDemanda(app: Express) {
             } finally {
                 if (conn) await conn.close();
             }
-        }
-
-        const demanda = demandasTeste.find(function (item) { return item.id === id; });
-
-        if (!demanda) {
-            return res.status(404).json({ mensagem: "Demanda não encontrada"});
-        }
-
-        // Filtra pela demanda e acrescenta o nome do usuário de teste a cada comentário.
-        const comentarios = [];
-        for (const item of comentarioTeste) {
-            if (item.demandaId === id) {
-                let nomeAutor = "Usuário não encontrado";
-                for (const usuario of usuariosTeste) {
-                    if (usuario.id === item.usuarioId) {
-                        nomeAutor = usuario.nome;
-                        break;
-                    }
-                }
-                comentarios.push({
-                    demandaId: item.demandaId,
-                    usuarioId: item.usuarioId,
-                    texto: item.texto,
-                    dataHora: item.dataHora,
-                    autor: nomeAutor
-                });
-            }
-        }
-        return res.status(200).json(comentarios);
     })
 
     // Reunião 4: registra um comentário vinculado à demanda.
     app.post("/demandas/:id/comentarios", async function (req, res) {
         const demandaId = lerId(req.params.id);
         const dados = req.body || {};
-        const usuarioId = dados.usuarioId;
         const texto = dados.texto;
 
         if (demandaId === null) {
             return res.status(400).json({ mensagem: "ID da demanda inválido." });
         }
 
-        if (process.env.DADOS_EM_MEMORIA !== "true") {
     if (typeof texto !== "string" || !texto.trim()) {
         return res.status(400).json({
             mensagem: "O comentário não pode estar vazio."
@@ -304,44 +235,6 @@ export function rotasDetalhesDemanda(app: Express) {
     } finally {
         if (conn) await conn.close();
     }
-}
-
-        const demanda = demandasTeste.find(function (item) { return item.id === demandaId; });
-
-        if (!demanda) {
-            return res.status(404).json({ mensagem: "Demanda não encontrada." });
-        }
-
-        if (!Number.isSafeInteger(usuarioId) || usuarioId <= 0) {
-            return res.status(400).json({ mensagem: "Usuário inválido." });
-        }
-
-        const usuario = usuariosTeste.find(function (item) { return item.id === usuarioId; });
-
-        if (!usuario) {
-            return res.status(400).json({ mensagem: "Usuário não encontrado." });
-        }
-
-        if (typeof texto !== "string" || !texto.trim()) {
-            return res.status(400).json({ mensagem: "O comentário não pode estar vazio." });
-        }
-
-        // A data é definida pelo servidor; o comentário fica apenas na memória do processo.
-        const comentario = {
-            demandaId,
-            usuarioId,
-            texto: texto.trim(),
-            dataHora: new Date().toISOString()
-        };
-
-        comentarioTeste.push(comentario);
-        return res.status(201).json({
-            demandaId: comentario.demandaId,
-            usuarioId: comentario.usuarioId,
-            texto: comentario.texto,
-            dataHora: comentario.dataHora,
-            autor: usuario.nome
-        });
     });
 
 }

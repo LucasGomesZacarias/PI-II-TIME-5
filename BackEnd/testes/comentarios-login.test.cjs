@@ -40,7 +40,6 @@ banco.getConn = async () => ({
 });
 
 before(async () => {
-    delete process.env.DADOS_EM_MEMORIA;
     const app = express();
     app.use(express.json());
     app.use(session({ secret: "segredo-exclusivo-para-testes-locais", resave: false, saveUninitialized: false }));
@@ -51,6 +50,12 @@ before(async () => {
         res.json({ ok: true });
     });
     require(path.join(base, "rotas/detalhesDemanda.js")).rotasDetalhesDemanda(app);
+    app.use((erro, _req, res, next) => {
+        if (erro instanceof SyntaxError && "body" in erro) {
+            return res.status(400).json({ mensagem: "JSON inválido." });
+        }
+        next(erro);
+    });
     servidor = await new Promise(resolve => {
         const instancia = app.listen(0, "127.0.0.1", () => resolve(instancia));
     });
@@ -123,4 +128,23 @@ test("detalhes exigem login e vínculo com o projeto", async () => {
     assert.equal(dados.projetoNome, "Projeto Nexo");
     assert.equal(dados.responsavelNome, "Maria");
     assert.equal((await detalhes(1, 999)).status, 404);
+});
+
+test("valida identificadores e demandas inexistentes", async () => {
+    const headers = { cookie: cookies[1], "Content-Type": "application/json" };
+    assert.equal((await fetch(endereco + "/demandas/abc", { headers })).status, 400);
+    assert.equal((await fetch(endereco + "/demandas/1e3", { headers })).status, 400);
+    assert.equal((await fetch(endereco + "/demandas/999/comentarios", { headers })).status, 404);
+    const resposta = await fetch(endereco + "/demandas/999/comentarios", {
+        method: "POST", headers, body: JSON.stringify({ texto: "Teste" })
+    });
+    assert.equal(resposta.status, 404);
+});
+
+test("JSON inválido retorna uma mensagem de erro", async () => {
+    const resposta = await fetch(endereco + "/demandas/1/comentarios", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: "{"
+    });
+    assert.equal(resposta.status, 400);
+    assert.equal((await resposta.json()).mensagem, "JSON inválido.");
 });
