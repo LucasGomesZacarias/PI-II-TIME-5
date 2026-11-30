@@ -1,6 +1,5 @@
 // Autor: Gabriel Grigoletto Ribas.
 // Montagem do Dashboard: colunas por status, prioridades e tipos.
-// Integração com a API (GET /dashboard): Luiz Felipe da Conceição.
 
 const mensagemDashboard = document.querySelector("#mensagemDashboard");
 

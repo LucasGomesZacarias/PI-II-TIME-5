@@ -1,5 +1,4 @@
-// Responsável : Augusto Henrique Marçura.
-// Alterações na sessão também registradas por Luiz Felipe da Conceição no histórico do projeto.
+// Autor: Felipe Evangelista Cruz 
 
 // A tela busca e salva os dados no servidor do projeto.
 const enderecoApi = "http://localhost:3000";
@@ -247,9 +246,7 @@ formulario.addEventListener("submit", async function (event) {
         }
         const dados = {
             titulo: titulo, tipo: tipo, prioridade: prioridade, responsavelId: responsavelId,
-            projetoId: projetoId, prazo: prazo || null, status: status, descricao: descricao,
-            // Envia a versão carregada na abertura do formulário para detectar uma edição feita depois.
-            versaoEdicao: demanda.versaoEdicao
+            projetoId: projetoId, prazo: prazo || null, status: status, descricao: descricao
         };
         const botao = formulario.querySelector('button[type="submit"]');
         botao.disabled = true;

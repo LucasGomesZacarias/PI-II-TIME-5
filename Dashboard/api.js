@@ -1,5 +1,5 @@
 /*
-  Autor: Luiz Felipe da Conceição
+  Autor: Gabriel Grigoletto Ribas
   Arquivo: api.js
   Responsabilidade: concentrar a chamada do Dashboard para a API.
 
