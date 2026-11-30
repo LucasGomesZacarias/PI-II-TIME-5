@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const codigo = fs.readFileSync(path.join(__dirname, "../../detalhes_demanda/apiReal.js"), "utf8");
+const codigo = fs.readFileSync(path.join(__dirname, "../../detalhes_demanda/script.js"), "utf8");
 
 async function abrirTela(usuario, respostaPost = { status: 201, dados: { mensagem: "Criado" } }, respostaLista = null) {
     const elementos = {};

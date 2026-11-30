@@ -1,261 +1,231 @@
-// Autor: Augusto Henrique Marçura.
-// Reunião 4: seleciona a demanda da URL e mantém a tela sincronizada com os dados locais.
-import { buscarDemandaExemplo, salvarDemandaExemplo } from "./demandasExemplo.js";
+// Autor: Augusto Henrique Marçura
+// Integração da tela de detalhes com a API do projeto
 
-// Lê o ID no endereço e procura a demanda entre os dados de exemplo
 const id = new URLSearchParams(window.location.search).get("id");
-let demanda = /^\d+$/.test(id ?? "") ? buscarDemandaExemplo(id) : null;
+function elemento(seletor) {
+    return document.querySelector(seletor);
+}
+const enderecoApi = "http://localhost:3000";
 
-const elemento = seletor => document.querySelector(seletor);
-const formulario = elemento("#formulario-edicao");
-const avisoEdicao = elemento("#aviso-edicao");
+// Consulta a API e mostra uma mensagem se ocorrer algum erro
+async function consultarApi(caminho){
+    const resposta = await fetch(enderecoApi + caminho);
+    const dados = await resposta.json();
 
-function mostrarAviso(mensagem) {
-    avisoEdicao.textContent = mensagem;
-    avisoEdicao.hidden = !mensagem;
+    if(!resposta.ok){
+        throw new Error(dados.mensagem || "Erro ao consultar a API");
+    }
+    return dados;
 }
 
-// Guarda cada campo e a mensagem usada para exibir erros individualmente.
-const camposEdicao = [
-    { seletor: "#titulo", erro: "#erro-titulo" },
-    { seletor: "#descricao", erro: "#erro-descricao" },
-    { seletor: "#responsavel", erro: "#erro-responsavel" },
-    { seletor: "#prazo", erro: "#erro-prazo" }
-];
+// Mostra na tela os comentários recebidos da API
+function mostrarComentario(comentarios){
+    const lista = elemento("#lista-comentarios");
+    lista.textContent = "";
 
-// Remove as mensagens e os destaques da tentativa anterior
-function limparErros() {
-    for (const campo of camposEdicao) {
-        const entrada = elemento(campo.seletor);
-        entrada.classList.remove("is-invalid");
-        entrada.removeAttribute("aria-invalid");
-        elemento(campo.erro).textContent = "";
-    }
-}
-
-// Destaca o campo inválido e exibe uma mensagem para o usuário
-function mostrarErro(campo, mensagem) {
-    const entrada = elemento(campo.seletor);
-    entrada.classList.add("is-invalid");
-    entrada.setAttribute("aria-invalid", "true");
-    elemento(campo.erro).textContent = mensagem;
-}
-
-// Reunião 4: valida os campos da edição e bloqueia o salvamento se encontrar algum erro.
-function validarCampos() {
-    limparErros();
-    let valido = true;
-
-    const titulo = elemento("#titulo").value.trim();
-    if (!titulo) {
-        mostrarErro(camposEdicao[0], "O título é obrigatório.");
-        valido = false;
-    } else if (titulo.length < 2 || titulo.length > 100) {
-        mostrarErro(camposEdicao[0], "O título deve ter entre 2 e 100 caracteres.");
-        valido = false;
-    }
-
-    const descricao = elemento("#descricao").value.trim();
-    if (!descricao) {
-        mostrarErro(camposEdicao[1], "A descrição é obrigatória.");
-        valido = false;
-    } else if (descricao.length < 10 || descricao.length > 500) {
-        mostrarErro(camposEdicao[1], "A descrição deve ter entre 10 e 500 caracteres.");
-        valido = false;
-    }
-
-    const responsavel = elemento("#responsavel").value.trim();
-    if (responsavel.length > 100) {
-        mostrarErro(camposEdicao[2], "O responsável deve ter no máximo 100 caracteres.");
-        valido = false;
-    }
-
-    const prazo = elemento("#prazo").value;
-    if (prazo) {
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
-        const dataPrazo = new Date(`${prazo}T00:00:00`);
-        if (Number.isNaN(dataPrazo.getTime())) {
-            mostrarErro(camposEdicao[3], "Informe um prazo válido.");
-            valido = false;
-        } else if (dataPrazo < hoje) {
-            mostrarErro(camposEdicao[3], "O prazo não pode ser uma data passada.");
-            valido = false;
-        }
-    }
-
-    if (!valido) {
-        const primeiroCampoInvalido = camposEdicao.find(campo =>
-            elemento(campo.seletor).classList.contains("is-invalid")
-        );
-        elemento(primeiroCampoInvalido.seletor).focus();
-    }
-
-    return valido;
-}
-
-// Converte a data de dia/mês/ano para o formato do campo de data
-function dataParaCampo(data) {
-    if (!data) return "";
-    const [dia, mes, ano] = data.split("/");
-    return `${ano}-${mes}-${dia}`;
-}
-
-// Converte a data do formulário para dia/mês/ano
-function dataParaTela(data) {
-    if (!data) return "Não definido";
-    const [ano, mes, dia] = data.split("-");
-    return `${dia}/${mes}/${ano}`;
-}
-
-// Cria os comentários e o histórico como texto, sem interpretar HTML dos dados.
-function preencherRegistros(container, registros, classe, campos) {
-    container.replaceChildren();
-    if (!registros?.length) {
-        const vazio = document.createElement("p");
-        vazio.textContent = "Nenhum registro até o momento.";
-        container.append(vazio);
+    if(comentarios.length === 0){
+        lista.textContent = "Nenhum comentário até o momento";
         return;
     }
 
-    for (const registro of registros) {
+    for(const comentario of comentarios){
         const bloco = document.createElement("div");
-        bloco.className = classe;
-        for (const [chave, classeCampo] of campos) {
-            const paragrafo = document.createElement("p");
-            paragrafo.className = classeCampo;
-            paragrafo.textContent = registro[chave] ?? "";
-            bloco.append(paragrafo);
+        bloco.className = "comentario";
+
+        const autor = document.createElement("p");
+        autor.className = "autor";
+        autor.textContent = comentario.autor;
+
+        const texto = document.createElement("p");
+        texto.textContent = comentario.texto;
+
+        const data = document.createElement("p");
+        data.className = "data";
+        data.textContent = new Date(comentario.dataHora).toLocaleString("pt-BR");
+
+        bloco.append(autor, texto, data);
+        lista.append(bloco);
+    }
+}
+
+// Mostra na tela as alterações recebidas da API
+function mostrarHistorico(historico){
+    const lista = elemento("#lista-historico");
+    lista.textContent = "";
+
+    if(historico.length === 0){
+        lista.textContent = "Nenhuma alteração registrada";
+        return;
+    }
+
+    for(const alteracao of historico){
+        const bloco = document.createElement("div");
+        bloco.className = "alteracao";
+
+        const descricao = document.createElement("p");
+        descricao.textContent = alteracao.autor + " alterou " + alteracao.campo + " de " + (alteracao.valorAnterior || "não definido") + " para " + (alteracao.valorNovo || "não definido") + ".";
+
+        const data = document.createElement("p");
+        data.className = "data";
+        data.textContent = new Date(alteracao.dataAlteracao).toLocaleString("pt-BR");
+
+        bloco.append(descricao, data);
+        lista.append(bloco);
+    }
+}
+
+// Pergunta ao servidor quem está logado (a sessão fica no servidor, igual na aula).
+async function usuarioDaSessao() {
+    try {
+        const resposta = await fetch(enderecoApi + "/sessao");
+        if (!resposta.ok) {
+            return null;
         }
-        container.append(bloco);
+        return await resposta.json();
+    } catch {
+        return null;
     }
 }
 
-// Reunião 4: preenche a tela com os dados, comentários e histórico da demanda.
-function renderizar() {
-    const campos = {
-        "#codigo-demanda": demanda.codigo,
-        "#titulo-demanda": demanda.titulo,
-        "#status-demanda": demanda.status,
-        "#prioridade-demanda": demanda.prioridade,
-        "#tipo-demanda": demanda.tipo,
-        "#descricao-demanda": demanda.descricao,
-        "#projeto-demanda": demanda.projeto,
-        "#responsavel-demanda": demanda.responsavel || "Não definido",
-        "#criacao-demanda": demanda.dataCriacao,
-        "#atualizacao-demanda": demanda.dataAtualizacao,
-        "#prazo-demanda": demanda.prazo || "Não definido"
-    };
-    for (const [seletor, valor] of Object.entries(campos)) {
-        elemento(seletor).textContent = valor;
-    }
-
-    preencherRegistros(elemento("#lista-comentarios"), demanda.comentarios, "comentario", [
-        ["autor", "autor"], ["texto", ""], ["data", "data"]
-    ]);
-    preencherRegistros(elemento("#lista-historico"), demanda.historico, "alteracao", [
-        ["data", "data"], ["texto", ""]
-    ]);
-}
-
-// Mostra um aviso se o ID não corresponder a uma demanda de exemplo
-if (!demanda) {
+// Busca os dados e permite enviar comentários pelo fluxo atual de login da equipe.
+async function iniciar() {
     const aviso = elemento("#aviso-demanda");
-    aviso.textContent = "Demanda não encontrada. Volte à listagem e escolha uma demanda válida.";
-    aviso.hidden = false;
-} else {
-    for (const seletor of ["#detalhes", "#secao-comentarios", "#secao-historico"]) {
-        elemento(seletor).hidden = false;
+    const formularioComentario = elemento("#formulario-comentario");
+    const botaoComentario = formularioComentario.querySelector("button");
+    const campoComentario = elemento("#texto-comentario");
+    const mensagemComentario = elemento("#erro-comentario");
+    const usuario = await usuarioDaSessao();
+    botaoComentario.disabled = true;
+    campoComentario.disabled = true;
+    elemento("#botao-editar").disabled = true;
+    if (usuario) {
+        mensagemComentario.textContent = "Carregando comentários...";
+    } else {
+        mensagemComentario.textContent = "Faça login para comentar.";
     }
-    renderizar();
 
-    // Reunião 4: valida o comentário; o envio ainda depende da integração com a API.
-    elemento("#formulario-comentario").addEventListener("submit", evento => {
+    formularioComentario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
-
-        const campoComentario = elemento("#texto-comentario");
-        const mensagem = elemento("#erro-comentario");
+        if (!usuario) return;
         const texto = campoComentario.value.trim();
-
         if (!texto) {
-            mensagem.textContent = "Escreva um comentário antes de enviar";
+            mensagemComentario.textContent = "Escreva um comentário antes de enviar.";
             campoComentario.focus();
             return;
         }
-
-        // Nesta demonstração, o comentário é validado, mas ainda não é enviado nem salvo.
-        mensagem.textContent = "Comentário válido. O envio será integrado à API";
-    });
-
-    // Reunião 4: abre o formulário preenchido com os dados atuais da demanda.
-    elemento("#botao-editar").addEventListener("click", () => {
-        elemento("#titulo").value = demanda.titulo;
-        elemento("#descricao").value = demanda.descricao;
-        elemento("#responsavel").value = demanda.responsavel;
-        elemento("#prazo").value = dataParaCampo(demanda.prazo);
-        mostrarAviso("");
-        formulario.hidden = false;
-        elemento("#titulo").focus();
-    });
-
-    // Fecha o formulário sem aplicar as alterações digitadas.
-    elemento("#botao-cancelar").addEventListener("click", () => {
-        formulario.hidden = true;
-        mostrarAviso("");
-        elemento("#botao-editar").focus();
-    });
-
-    // Reunião 4: valida e salva a edição nos dados de demonstração do navegador.
-    formulario.addEventListener("submit", evento => {
-        evento.preventDefault();
-        if (!validarCampos()) return;
-
-        const titulo = elemento("#titulo").value.trim();
-        const descricao = elemento("#descricao").value.trim();
-
-        const agora = new Date();
-        const alteracoes = {
-            titulo,
-            descricao,
-            responsavel: elemento("#responsavel").value.trim(),
-            prazo: dataParaTela(elemento("#prazo").value)
-        };
-
-        if (!elemento("#prazo").value) alteracoes.prazo = "";
-        
-        // Reunião 4: identifica os campos que mudaram para registrar o histórico local.
-        const camposAlterados = Object.entries(alteracoes)
-            .filter(([campo, valor]) => demanda[campo] !== valor)
-            .map(([campo]) => ({ titulo: "título", descricao: "descrição", responsavel: "responsável", prazo: "prazo" })[campo]);
-        // Sem mudanças, não cria um registro desnecessário no histórico.
-        if (camposAlterados.length === 0) {
-            formulario.hidden = true;
-            elemento("#botao-editar").focus();
-            return;
+        botaoComentario.disabled = true;
+        try {
+            const resposta = await fetch(`${enderecoApi}/demandas/${encodeURIComponent(id)}/comentarios`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ texto })
+            });
+            const dados = await resposta.json();
+            if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível enviar o comentário.");
+            campoComentario.value = "";
+            try {
+                const atualizados = await consultarApi(`/demandas/${encodeURIComponent(id)}/comentarios`);
+                mostrarComentario(atualizados);
+                mensagemComentario.textContent = "Comentário enviado.";
+            } catch {
+                mensagemComentario.textContent = "Comentário enviado, mas não foi possível atualizar a lista. Atualize a página.";
+            }
+        } catch (erro) {
+            mensagemComentario.textContent = erro instanceof Error ? erro.message : "Não foi possível enviar o comentário.";
+        } finally {
+            botaoComentario.disabled = false;
         }
-
-        const data = agora.toLocaleDateString("pt-BR");
-        const hora = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        const atualizada = {
-            ...demanda,
-            ...alteracoes,
-            dataAtualizacao: data,
-            historico: [
-                ...(demanda.historico ?? []),
-                { data: `${data} - ${hora}`, texto: `Campos alterados na demonstração local: ${camposAlterados.join(", ")}.` }
-            ]
-        };
-
-        // Tenta salvar no navegador e avisa se o armazenamento falhar
-        if (!salvarDemandaExemplo(atualizada)) {
-            mostrarAviso("Não foi possível salvar neste navegador. Verifique o armazenamento local.");
-            return;
-        }
-
-        demanda = atualizada;
-        renderizar();
-        formulario.hidden = true;
-        elemento("#botao-editar").focus();
     });
 
+    if (!id || !/^\d+$/.test(id) || Number(id) <= 0) {
+        aviso.textContent = "Informe uma demanda válida na listagem.";
+        aviso.hidden = false;
+        return;
+    }
+
+    try {
+        const caminho = `/demandas/${encodeURIComponent(id)}`;
+        const demanda = await consultarApi(caminho);
+        function data(valor) {
+            if (!valor) return "Não definido";
+            return new Date(valor).toLocaleDateString("pt-BR");
+        }
+        elemento("#codigo-demanda").textContent = `DEM-${demanda.id}`;
+        elemento("#titulo-demanda").textContent = demanda.titulo;
+        elemento("#status-demanda").textContent = demanda.status;
+        elemento("#prioridade-demanda").textContent = demanda.prioridade;
+        elemento("#tipo-demanda").textContent = demanda.tipo;
+        elemento("#descricao-demanda").textContent = demanda.descricao;
+        elemento("#projeto-demanda").textContent = demanda.projetoNome || demanda.projeto || "Não definido";
+        elemento("#responsavel-demanda").textContent = demanda.responsavelNome || demanda.responsavel || "Não atribuído";
+        elemento("#criacao-demanda").textContent = data(demanda.dataCriacao);
+        elemento("#atualizacao-demanda").textContent = data(demanda.dataAtualizacao);
+        elemento("#prazo-demanda").textContent = data(demanda.prazo);
+        elemento("#detalhes").hidden = false;
+        elemento("#secao-comentarios").hidden = false;
+        if (usuario && usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id) {
+            let proximoStatus = "";
+            if (demanda.status === "Aberta") proximoStatus = "Em andamento";
+            if (demanda.status === "Em andamento") proximoStatus = "Em revisão";
+            if (proximoStatus) {
+                const opcao = document.createElement("option");
+                opcao.value = proximoStatus;
+                opcao.textContent = proximoStatus;
+                elemento("#novo-status").append(opcao);
+                elemento("#secao-status").hidden = false;
+                elemento("#formulario-status").addEventListener("submit", async function (evento) {
+                    evento.preventDefault();
+                    const botao = elemento("#formulario-status").querySelector("button");
+                    botao.disabled = true;
+                    try {
+                        const resposta = await fetch(enderecoApi + caminho + "/status", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ status: elemento("#novo-status").value })
+                        });
+                        const resultado = await resposta.json();
+                        if (!resposta.ok) throw new Error(resultado.mensagem || "Não foi possível atualizar o status.");
+                        window.location.reload();
+                    } catch (erro) {
+                        elemento("#mensagem-status").textContent = erro instanceof Error ? erro.message : "Não foi possível atualizar o status.";
+                        botao.disabled = false;
+                    }
+                });
+            }
+        }
+        if (usuario) {
+            try {
+                const comentarios = await consultarApi(`${caminho}/comentarios`);
+                mostrarComentario(comentarios);
+                campoComentario.disabled = false;
+                botaoComentario.disabled = false;
+                mensagemComentario.textContent = "";
+            } catch (erro) {
+                mensagemComentario.textContent = erro instanceof Error ? erro.message : "Não foi possível carregar os comentários.";
+            }
+        }
+        if (usuario) {
+            const botaoEditar = elemento("#botao-editar");
+            if (usuario.perfil === "Administrador" || usuario.perfil === "Líder de Projeto") {
+                botaoEditar.disabled = false;
+                botaoEditar.addEventListener("click", function () {
+                    window.location.href = "/EdicaoDemanda/edicaoDemanda.html?id=" + encodeURIComponent(id);
+                });
+            }
+            elemento("#secao-historico").hidden = false;
+            try {
+                const resposta = await fetch(enderecoApi + caminho + "/historico");
+                const historico = await resposta.json();
+                if (!resposta.ok) throw new Error(historico.mensagem || "Não foi possível carregar o histórico.");
+                mostrarHistorico(historico);
+            } catch (erro) {
+                elemento("#lista-historico").textContent = erro instanceof Error ? erro.message : "Não foi possível carregar o histórico.";
+            }
+        }
+    } catch (erro) {
+        aviso.textContent = erro instanceof Error ? erro.message : "Não foi possível carregar a demanda.";
+        aviso.hidden = false;
+    }
 }
+
+iniciar();

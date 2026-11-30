@@ -5,7 +5,7 @@ import { getConn } from "../db";
 import { buscarUsuarioLogado } from "../autenticacao";
 import { ehPerfilValido, ehStatusValido, podeFazer, validarTransicao, Status } from "../permissoes";
 import { buscarFeriadoNacional } from "../feriados";
-import { DemandaEditavel, ErroEdicao, prepararEdicao } from "../edicao/regrasEdicao";
+import { DemandaEditavel, ErroEdicao, prepararEdicao } from "./regrasEdicao";
 
 async function participa(conn: Connection, projetoId: number, usuarioId: number): Promise<boolean> {
     const resultado = await conn.execute(

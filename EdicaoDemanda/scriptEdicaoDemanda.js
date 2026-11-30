@@ -1,4 +1,5 @@
-// Autor: Felipe Evangelista Cruz e Augusto Henrique Marçura
+// Responsável atual: Augusto Henrique Marçura. Autor original: Felipe Evangelista Cruz.
+// Alterações na sessão também registradas por Luiz Felipe da Conceição no histórico do projeto.
 
 // A tela busca e salva os dados no servidor do projeto.
 const enderecoApi = "http://localhost:3000";
