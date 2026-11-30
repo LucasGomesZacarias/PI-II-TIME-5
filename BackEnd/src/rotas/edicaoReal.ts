@@ -17,7 +17,7 @@ async function participa(conn: Connection, projetoId: number, usuarioId: number)
 
 export function rotasEdicaoReal(app: Express) {
     // Atualiza somente o status; membros não podem alterar os demais campos.
-    app.patch("/demandas/:id/status", async (req, res) => {
+    app.patch("/demandas/:id/status", async function (req, res) {
         const id = Number(req.params.id);
         const novoStatus = req.body && req.body.status;
         if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
@@ -62,7 +62,7 @@ export function rotasEdicaoReal(app: Express) {
             if (conn) await conn.close();
         }
     });
-    app.get("/demandas/:id/historico", async (req, res) => {
+    app.get("/demandas/:id/historico", async function (req, res) {
         const id = Number(req.params.id);
         if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });
@@ -96,7 +96,7 @@ export function rotasEdicaoReal(app: Express) {
         }
     });
 
-    app.put("/demandas/:id", async (req, res) => {
+    app.put("/demandas/:id", async function (req, res) {
         const id = Number(req.params.id);
         if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });

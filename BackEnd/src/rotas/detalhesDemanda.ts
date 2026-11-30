@@ -11,7 +11,10 @@ import { demandasTeste, comentarioTeste, usuariosTeste } from "../dados/dadosTes
 function lerId(valor: string): number | null {
     if (!/^\d+$/.test(valor)) return null;
     const id = Number(valor);
-    return Number.isSafeInteger(id) && id > 0 ? id : null;
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return null;
+    }
+    return id;
 }
 
 // Busca as alterações registradas para uma demanda
@@ -43,7 +46,7 @@ export function rotasDetalhesDemanda(app: Express) {
     rotasEdicaoReal(app);
 
     // Reunião 4: busca uma demanda pelo identificador.
-    app.get("/demandas/:id", async (req, res) => {
+    app.get("/demandas/:id", async function (req, res) {
         const id = lerId(req.params.id);
 
         if (id === null) {
@@ -52,7 +55,7 @@ export function rotasDetalhesDemanda(app: Express) {
 
         // No modo de teste, procura a demanda no array em memória
         if (process.env.DADOS_EM_MEMORIA === "true") {
-            const demanda = demandasTeste.find(item => item.id === id);
+            const demanda = demandasTeste.find(function (item) { return item.id === id; });
 
             if (!demanda) {
                 return res.status(404).json({
@@ -122,7 +125,7 @@ export function rotasDetalhesDemanda(app: Express) {
     });
 
     // Reunião 4: lista os comentários da demanda.
-    app.get("/demandas/:id/comentarios", async (req, res) => {
+    app.get("/demandas/:id/comentarios", async function (req, res) {
         const id = lerId(req.params.id);
 
         if (id === null) {
@@ -181,7 +184,7 @@ export function rotasDetalhesDemanda(app: Express) {
                         { id }
                 );
 
-                return res.status(200).json(resultado.rows ?? []);
+                return res.status(200).json(resultado.rows || []);
             } catch (erro) {
                 console.error(erro);
                 return res.status(500).json({
@@ -192,7 +195,7 @@ export function rotasDetalhesDemanda(app: Express) {
             }
         }
 
-        const demanda = demandasTeste.find(item => item.id === id);
+        const demanda = demandasTeste.find(function (item) { return item.id === id; });
 
         if (!demanda) {
             return res.status(404).json({ mensagem: "Demanda não encontrada"});
@@ -222,9 +225,11 @@ export function rotasDetalhesDemanda(app: Express) {
     })
 
     // Reunião 4: registra um comentário vinculado à demanda.
-    app.post("/demandas/:id/comentarios", async (req, res) => {
+    app.post("/demandas/:id/comentarios", async function (req, res) {
         const demandaId = lerId(req.params.id);
-        const { usuarioId, texto } = req.body ?? {};
+        const dados = req.body || {};
+        const usuarioId = dados.usuarioId;
+        const texto = dados.texto;
 
         if (demandaId === null) {
             return res.status(400).json({ mensagem: "ID da demanda inválido." });
@@ -301,7 +306,7 @@ export function rotasDetalhesDemanda(app: Express) {
     }
 }
 
-        const demanda = demandasTeste.find(item => item.id === demandaId);
+        const demanda = demandasTeste.find(function (item) { return item.id === demandaId; });
 
         if (!demanda) {
             return res.status(404).json({ mensagem: "Demanda não encontrada." });
@@ -311,7 +316,7 @@ export function rotasDetalhesDemanda(app: Express) {
             return res.status(400).json({ mensagem: "Usuário inválido." });
         }
 
-        const usuario = usuariosTeste.find(item => item.id === usuarioId);
+        const usuario = usuariosTeste.find(function (item) { return item.id === usuarioId; });
 
         if (!usuario) {
             return res.status(400).json({ mensagem: "Usuário não encontrado." });
@@ -330,7 +335,13 @@ export function rotasDetalhesDemanda(app: Express) {
         };
 
         comentarioTeste.push(comentario);
-        return res.status(201).json({ ...comentario, autor: usuario.nome });
+        return res.status(201).json({
+            demandaId: comentario.demandaId,
+            usuarioId: comentario.usuarioId,
+            texto: comentario.texto,
+            dataHora: comentario.dataHora,
+            autor: usuario.nome
+        });
     });
 
 }
