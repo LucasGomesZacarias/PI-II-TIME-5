@@ -1,21 +1,10 @@
 // Autor: Augusto Henrique Marçura
-// Integração da tela de detalhes com a API do projeto
+// Apresenta os detalhes e trata as ações da tela.
+import { consultarApi, usuarioDaSessao, enviarComentario, atualizarStatus, buscarHistorico } from "./api.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 function elemento(seletor) {
     return document.querySelector(seletor);
-}
-const enderecoApi = "http://localhost:3000";
-
-// Consulta a API e mostra uma mensagem se ocorrer algum erro
-async function consultarApi(caminho){
-    const resposta = await fetch(enderecoApi + caminho);
-    const dados = await resposta.json();
-
-    if(!resposta.ok){
-        throw new Error(dados.mensagem || "Erro ao consultar a API");
-    }
-    return dados;
 }
 
 // Mostra na tela os comentários recebidos da API
@@ -74,19 +63,6 @@ function mostrarHistorico(historico){
     }
 }
 
-// Pergunta ao servidor quem está logado (a sessão fica no servidor, igual na aula).
-async function usuarioDaSessao() {
-    try {
-        const resposta = await fetch(enderecoApi + "/sessao");
-        if (!resposta.ok) {
-            return null;
-        }
-        return await resposta.json();
-    } catch {
-        return null;
-    }
-}
-
 // Busca os dados e permite enviar comentários pelo fluxo atual de login da equipe.
 async function iniciar() {
     const aviso = elemento("#aviso-demanda");
@@ -115,13 +91,7 @@ async function iniciar() {
         }
         botaoComentario.disabled = true;
         try {
-            const resposta = await fetch(`${enderecoApi}/demandas/${encodeURIComponent(id)}/comentarios`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ texto })
-            });
-            const dados = await resposta.json();
-            if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível enviar o comentário.");
+            await enviarComentario(id, texto);
             campoComentario.value = "";
             try {
                 const atualizados = await consultarApi(`/demandas/${encodeURIComponent(id)}/comentarios`);
@@ -178,13 +148,7 @@ async function iniciar() {
                     const botao = elemento("#formulario-status").querySelector("button");
                     botao.disabled = true;
                     try {
-                        const resposta = await fetch(enderecoApi + caminho + "/status", {
-                            method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ status: elemento("#novo-status").value })
-                        });
-                        const resultado = await resposta.json();
-                        if (!resposta.ok) throw new Error(resultado.mensagem || "Não foi possível atualizar o status.");
+                        await atualizarStatus(caminho, elemento("#novo-status").value);
                         window.location.reload();
                     } catch (erro) {
                         elemento("#mensagem-status").textContent = erro instanceof Error ? erro.message : "Não foi possível atualizar o status.";
@@ -214,9 +178,7 @@ async function iniciar() {
             }
             elemento("#secao-historico").hidden = false;
             try {
-                const resposta = await fetch(enderecoApi + caminho + "/historico");
-                const historico = await resposta.json();
-                if (!resposta.ok) throw new Error(historico.mensagem || "Não foi possível carregar o histórico.");
+                const historico = await buscarHistorico(caminho);
                 mostrarHistorico(historico);
             } catch (erro) {
                 elemento("#lista-historico").textContent = erro instanceof Error ? erro.message : "Não foi possível carregar o histórico.";
