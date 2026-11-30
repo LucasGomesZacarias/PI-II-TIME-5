@@ -31,12 +31,6 @@ export class ErroEdicao extends Error {
         this.status = status;
     }
 }
-const transicoes: Record<string, string[]> = {
-    "Aberta": ["Aberta", "Em andamento", "Cancelada"],
-    "Em andamento": ["Em andamento", "Em revisão", "Cancelada"],
-    "Em revisão": ["Em revisão", "Em andamento", "Concluída", "Cancelada"],
-    "Concluída": ["Concluída"], "Cancelada": ["Cancelada"]
-};
 const campos = ["titulo", "descricao", "tipo", "prioridade", "projetoId", "responsavelId", "prazo", "status"] as const;
 function dataValida(valor: string): boolean {
     return /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(valor)) && new Date(valor).toISOString().slice(0, 10) === valor;
@@ -55,10 +49,6 @@ export async function prepararEdicao(atual: DemandaEditavel, entrada: DemandaEdi
     const prioridades = ["Crítica", "Alta", "Média", "Baixa"];
     if (!tipos.includes(entrada.tipo) || !prioridades.includes(entrada.prioridade)) {
         throw new ErroEdicao(400, "Tipo ou prioridade inválidos.");
-    }
-    const proximosStatus = transicoes[atual.status];
-    if (!proximosStatus || !proximosStatus.includes(entrada.status)) {
-        throw new ErroEdicao(400, "Transição de status não permitida.");
     }
     if (!Number.isSafeInteger(entrada.projetoId) || entrada.projetoId <= 0 || !(await deps.projetoExiste(entrada.projetoId))) {
         throw new ErroEdicao(400, "Projeto não encontrado.");
@@ -230,6 +220,15 @@ export function rotasEdicaoReal(app: Express) {
             if (versaoEdicao !== atual.versaoEdicao) {
                 return res.status(409).json({ mensagem: mensagemConflito });
             }
+            if (!ehStatusValido(atual.status) || !ehStatusValido(entrada.status)) {
+                return res.status(400).json({ mensagem: "Selecione um status válido.", campo: "status" });
+            }
+            if (atual.status !== entrada.status) {
+                const transicao = validarTransicao(usuario.perfil, atual.status as Status, entrada.status as Status, { vinculadoAoProjeto: vinculado });
+                if (!transicao.permitido) {
+                    return res.status(400).json({ mensagem: transicao.motivo, campo: "status" });
+                }
+            }
             const preparado = await prepararEdicao(atual, entrada, usuario.id, {
                 projetoExiste: async function (projetoId) {
                     const r = await conn!.execute('SELECT id_projeto FROM projeto WHERE id_projeto = :id', { id: projetoId });
@@ -244,10 +243,6 @@ export function rotasEdicaoReal(app: Express) {
             if (usuario.perfil !== "Administrador" && preparado.demanda.projetoId !== atual.projetoId &&
                 !(await participa(conn, preparado.demanda.projetoId, usuario.id))) {
                 return res.status(403).json({ mensagem: "Você não participa do projeto escolhido." });
-            }
-            if (atual.status !== preparado.demanda.status) {
-                const transicao = validarTransicao(usuario.perfil, atual.status as Status, preparado.demanda.status as Status, { vinculadoAoProjeto: vinculado });
-                if (!transicao.permitido) return res.status(403).json({ mensagem: transicao.motivo });
             }
             // O histórico guarda o texto inteiro, incluindo caracteres acentuados.
             for (const alteracao of preparado.historico) {
