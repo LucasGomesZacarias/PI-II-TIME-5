@@ -217,7 +217,6 @@ export function rotasEdicaoReal(app: Express) {
     // Edição completa da demanda, usada pelo Administrador e pelo Líder.
     app.put("/demandas/:id", async function (req, res) {
         const id = Number(req.params.id);
-        const mensagemConflito = "A demanda foi alterada desde que você abriu a edição. Recarregue a página e confira os dados antes de salvar novamente.";
         if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });
         }
@@ -229,26 +228,17 @@ export function rotasEdicaoReal(app: Express) {
             if (!ehPerfilValido(usuario.perfil) || !podeFazer(usuario.perfil, "editar_demanda")) {
                 return res.status(403).json({ mensagem: "Você não tem permissão para editar demandas." });
             }
-            // Busca os dados atuais e a versão (data da última atualização) da demanda.
+            // Busca os dados atuais da demanda.
             const resultado = await conn.execute(
                 `SELECT titulo AS "titulo", descricao AS "descricao", tipo AS "tipo", prioridade AS "prioridade",
-                        idprojeto AS "projetoId", idusuario AS "responsavelId", TO_CHAR(prazo, 'YYYY-MM-DD') AS "prazo",
-                        status AS "status", TO_CHAR(data_atualizacao, 'YYYYMMDDHH24MISSFF9') AS "versaoEdicao"
+                        idprojeto AS "projetoId", idusuario AS "responsavelId", TO_CHAR(prazo, 'YYYY-MM-DD') AS "prazo", status AS "status"
                  FROM demanda WHERE id_demanda = :id`, { id }
             );
             if (!resultado.rows || resultado.rows.length === 0) return res.status(404).json({ mensagem: "Demanda não encontrada." });
-            const atual = resultado.rows[0] as DemandaEditavel & { versaoEdicao: string };
+            const atual = resultado.rows[0] as DemandaEditavel;
             const vinculado = usuario.perfil === "Administrador" || await participa(conn, atual.projetoId, usuario.id);
             if (!vinculado) return res.status(403).json({ mensagem: "Você não participa deste projeto." });
-            const entrada = req.body as (DemandaEditavel & { versaoEdicao?: unknown }) | undefined;
-            if (!entrada || typeof entrada.versaoEdicao !== "string" || !entrada.versaoEdicao) {
-                return res.status(400).json({ mensagem: "Recarregue a página para obter a versão atual da demanda." });
-            }
-            const versaoEdicao = entrada.versaoEdicao;
-            // Se a versão mudou, outra pessoa salvou depois que esta tela foi aberta.
-            if (versaoEdicao !== atual.versaoEdicao) {
-                return res.status(409).json({ mensagem: mensagemConflito });
-            }
+            const entrada = (req.body ?? {}) as DemandaEditavel;
             if (!ehStatusValido(atual.status) || !ehStatusValido(entrada.status)) {
                 return res.status(400).json({ mensagem: "Selecione um status válido.", campo: "status" });
             }
@@ -293,18 +283,14 @@ export function rotasEdicaoReal(app: Express) {
             }
             if (preparado.historico.length === 0) return res.status(200).json({ mensagem: "Nenhum dado foi alterado.", alterada: false });
             const d = preparado.demanda;
-            // Confere a versão também na gravação, pois outra edição pode ter sido salva após a leitura.
-            const atualizacao = await conn.execute(
+            await conn.execute(
                 `UPDATE demanda SET titulo = :titulo, descricao = :descricao, tipo = :tipo, prioridade = :prioridade,
                  idprojeto = :projetoId, idusuario = :responsavelId, prazo = TO_DATE(:prazo, 'YYYY-MM-DD'),
                  status = :status, data_atualizacao = SYSTIMESTAMP
-                 WHERE id_demanda = :id AND TO_CHAR(data_atualizacao, 'YYYYMMDDHH24MISSFF9') = :versaoEdicao`,
+                 WHERE id_demanda = :id`,
                 { titulo: d.titulo, descricao: d.descricao, tipo: d.tipo, prioridade: d.prioridade,
-                  projetoId: d.projetoId, responsavelId: d.responsavelId, prazo: d.prazo, status: d.status, id: id, versaoEdicao }
+                  projetoId: d.projetoId, responsavelId: d.responsavelId, prazo: d.prazo, status: d.status, id: id }
             );
-            if (atualizacao.rowsAffected !== 1) {
-                return res.status(409).json({ mensagem: mensagemConflito });
-            }
             // A edição e o histórico são confirmados juntos. Se a gravação falhar, o rollback desfaz os dois.
             for (const alteracao of preparado.historico) {
                 await conn.execute(

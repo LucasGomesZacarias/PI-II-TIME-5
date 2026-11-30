@@ -58,8 +58,7 @@ export function rotasDetalhesDemanda(app: Express) {
                 u.nome AS "responsavelNome",
                 TO_CHAR(d.prazo, 'YYYY-MM-DD') AS "prazo",
                 d.data_criacao AS "dataCriacao",
-                d.data_atualizacao AS "dataAtualizacao",
-                TO_CHAR(d.data_atualizacao, 'YYYYMMDDHH24MISSFF9') AS "versaoEdicao"
+                d.data_atualizacao AS "dataAtualizacao"
         FROM demanda d
         JOIN projeto p ON p.id_projeto = d.idprojeto
         LEFT JOIN usuario u ON u.id_usuario = d.idusuario
