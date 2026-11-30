@@ -1,6 +1,6 @@
 -- Autor: Luiz Felipe da Conceição
--- Modelagem do grupo (BRModelo) + carga inicial. Substitui usuarios.sql e modelagem.sql.
--- Executar no Oracle de uma vez, num banco sem as tabelas antigas (veja limpar.sql).
+-- Modelagem do grupo (BRModelo) + carga inicial. Cria todas as tabelas usadas pelo sistema.
+-- Executar no Oracle de uma vez, num banco vazio. É o único script necessário.
 -- Única diferença para a modelagem: Usuario tem a coluna perfil (usada nas permissões do sistema).
 
 CREATE TABLE Usuario (
@@ -50,9 +50,9 @@ CREATE TABLE Historico_demanda (
     idUsuario NUMBER NOT NULL,
     idDemanda NUMBER NOT NULL,
     data_hora TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
-    valor_anterior VARCHAR2(500),
+    valor_anterior VARCHAR2(2000 BYTE),
     tipo_alteracao VARCHAR2(50) NOT NULL,
-    valor_novo VARCHAR2(500),
+    valor_novo VARCHAR2(2000 BYTE),
     CONSTRAINT pk_historico PRIMARY KEY (id_historico),
     CONSTRAINT fk_historico_usuario FOREIGN KEY (idUsuario) REFERENCES Usuario (id_usuario),
     CONSTRAINT fk_historico_demanda FOREIGN KEY (idDemanda) REFERENCES Demanda (id_demanda)
@@ -86,10 +86,10 @@ CREATE TABLE participa (
 
 -- ===== Carga inicial =====
 
--- Usuários pré-cadastrados (senhas só para teste)
-INSERT INTO Usuario (nome, email, senha, perfil) VALUES ('Ana Administradora', 'admin@nexo.com', 'Admin@123', 'Administrador');
-INSERT INTO Usuario (nome, email, senha, perfil) VALUES ('Lucas Lider', 'lider@nexo.com', 'Lider@123', 'Líder de Projeto');
-INSERT INTO Usuario (nome, email, senha, perfil) VALUES ('Maria Membro', 'membro@nexo.com', 'Membro@123', 'Membro da Equipe');
+-- Usuários pré-cadastrados. A coluna senha guarda o hash bcrypt das senhas de teste.
+INSERT INTO Usuario (nome, email, senha, perfil) VALUES ('Ana Administradora', 'admin@nexo.com', '$2b$12$Hr9Y9yR1vFTyakSzjwcGLO0YUSjnpFPrrhDuQD9SWwfdSkXC1wLPe', 'Administrador');
+INSERT INTO Usuario (nome, email, senha, perfil) VALUES ('Lucas Lider', 'lider@nexo.com', '$2b$12$/QAhMfB8oTUus2bKjWCD3OrcGMYEUIyrePLkhelCY5xtsOuE3gg5O', 'Líder de Projeto');
+INSERT INTO Usuario (nome, email, senha, perfil) VALUES ('Maria Membro', 'membro@nexo.com', '$2b$12$afui98M5udGlhFQoCm3pLeIrPxDMm/Y9YJXbVYcC7w2GJdkR2r9cK', 'Membro da Equipe');
 
 -- Projeto Nexo, Lucas Lider como Líder e Maria Membro como Membro
 INSERT INTO Projeto (nome) VALUES ('Nexo');

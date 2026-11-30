@@ -72,7 +72,7 @@ export function rotasListagemDemanda(app: Express) {
 
             // se filtrou por projeto, ele precisa existir no banco
             if (idProjeto !== null) {
-                const projeto = await conn.execute(`SELECT id FROM projetos WHERE id = :id`, { id: idProjeto });
+                const projeto = await conn.execute(`SELECT id_projeto FROM Projeto WHERE id_projeto = :id`, { id: idProjeto });
 
                 if (!projeto.rows || projeto.rows.length === 0) {
                     return res.status(404).json({ mensagem: "Projeto não encontrado" });
@@ -81,7 +81,7 @@ export function rotasListagemDemanda(app: Express) {
 
             // se filtrou por responsável, o usuário precisa existir no banco
             if (idResponsavel !== null) {
-                const responsavel = await conn.execute(`SELECT id FROM usuarios WHERE id = :id`, { id: idResponsavel });
+                const responsavel = await conn.execute(`SELECT id_usuario FROM Usuario WHERE id_usuario = :id`, { id: idResponsavel });
 
                 if (!responsavel.rows || responsavel.rows.length === 0) {
                     return res.status(404).json({ mensagem: "Responsável não encontrado" });
@@ -108,12 +108,12 @@ export function rotasListagemDemanda(app: Express) {
             }
 
             if (idProjeto !== null) {
-                condicoes.push(`d.projeto_id = :projetoId`);
+                condicoes.push(`d.idProjeto = :projetoId`);
                 binds.projetoId = idProjeto;
             }
 
             if (idResponsavel !== null) {
-                condicoes.push(`d.responsavel_id = :responsavelId`);
+                condicoes.push(`d.idUsuario = :responsavelId`);
                 binds.responsavelId = idResponsavel;
             }
 
@@ -123,14 +123,35 @@ export function rotasListagemDemanda(app: Express) {
                 binds.busca = "%" + String(busca).trim().toUpperCase() + "%";
             }
 
+            // quem está logado (a rota já passou pelo exigirLogin)
+            const usuario = req.session.usuario;
+
+            if (!usuario) {
+                return res.status(401).json({ mensagem: "Faça login para continuar" });
+            }
+
+            // o Líder só vê demandas dos projetos em que participa;
+            // o Membro vê essas e também as atribuídas a ele
+            const meusProjetos = `d.idProjeto IN (SELECT id_projeto FROM participa WHERE id_usuario = :usuarioId AND ativo = 1)`;
+
+            if (usuario.perfil === "Líder de Projeto") {
+                condicoes.push(meusProjetos);
+                binds.usuarioId = usuario.id;
+            }
+
+            if (usuario.perfil === "Membro da Equipe") {
+                condicoes.push(`(${meusProjetos} OR d.idUsuario = :usuarioId)`);
+                binds.usuarioId = usuario.id;
+            }
+
             const where = condicoes.length > 0 ? `WHERE ${condicoes.join(" AND ")}` : "";
 
             // o prazo pode ser nulo, então fica por último; o id desempata para a ordem ser estável
-            const ordem = `ORDER BY ${colunasOrdenacao[campoOrdenacao]} ${direcaoTexto.toUpperCase()} NULLS LAST, d.id DESC`;
+            const ordem = `ORDER BY ${colunasOrdenacao[campoOrdenacao]} ${direcaoTexto.toUpperCase()} NULLS LAST, d.id_demanda DESC`;
 
             // as aspas nos apelidos deixam as chaves do JSON em minúsculo/camelCase
             const result = await conn.execute(
-                `SELECT d.id AS "id",
+                `SELECT d.id_demanda AS "id",
                         d.titulo AS "titulo",
                         d.tipo AS "tipo",
                         d.prioridade AS "prioridade",
@@ -139,9 +160,9 @@ export function rotasListagemDemanda(app: Express) {
                         u.nome AS "responsavel",
                         TO_CHAR(d.data_criacao, 'DD/MM/YYYY') AS "dataCriacao",
                         TO_CHAR(d.prazo, 'DD/MM/YYYY') AS "prazo"
-                   FROM demandas d
-                   JOIN projetos p ON p.id = d.projeto_id
-                   LEFT JOIN usuarios u ON u.id = d.responsavel_id
+                   FROM Demanda d
+                   JOIN Projeto p ON p.id_projeto = d.idProjeto
+                   LEFT JOIN Usuario u ON u.id_usuario = d.idUsuario
                    ${where}
                    ${ordem}`,
                 binds

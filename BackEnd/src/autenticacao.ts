@@ -10,19 +10,19 @@ export interface UsuarioLogado {
     perfil: Perfil;
 }
 
-// ensina ao TypeScript qual informação guardamos na sessão (igual na aula)
+// Ensina ao TypeScript qual informação adicional guardaremos na sessão.
 declare module "express-session" {
     interface SessionData {
         usuario?: UsuarioLogado;
     }
 }
 
-// barra a rota se a pessoa não fez login (igual ao exigirLogin da aula)
+// barra a rota se a pessoa não fez login
 export function exigirLogin(req: Request, res: Response, next: NextFunction) {
     if (!req.session.usuario) {
         return res.status(401).json({ mensagem: "Faça login para continuar" });
     }
-    return next();
+    return next(); // Libera a próxima função da rota.
 }
 
 // descobre quem está chamando a API: agora vem da sessão (cookie), e não do header x-usuario-id.

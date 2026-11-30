@@ -1,6 +1,8 @@
 //<!-- Lucas Gomes Zacarias - RA 26003288 -->
+// Valida a busca e envia os filtros escolhidos para a página da listagem.
 export function iniciarValidacaoFiltros(raizDoComponente) {
 
+    // formulário de filtros que fica dentro do componente <form-demandas>
     const formFiltros = raizDoComponente.querySelector('.filtros');
 
     formFiltros.addEventListener('submit', function(evento) {
@@ -15,6 +17,7 @@ export function iniciarValidacaoFiltros(raizDoComponente) {
 
         const valorBusca = inputBusca.value.trim();
 
+        // não deixa usar < ou > na busca
         const caracteresProibidos = /[<>]/g;
         if (caracteresProibidos.test(valorBusca)) {
             alert("Por segurança, não utilize os caracteres '<' ou '>' na busca.");

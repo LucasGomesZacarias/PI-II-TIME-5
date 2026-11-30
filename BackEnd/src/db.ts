@@ -1,3 +1,5 @@
+// Autor: Felipe Evangelista Cruz
+// Conexão com o banco Oracle (pool de conexões usado por todas as rotas).
 import oracledb from "oracledb";
 import "dotenv/config";
 

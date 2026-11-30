@@ -18,10 +18,12 @@ function lerId(valor: string): number | null {
 
 //Reúne as rotas responsáveis pelos detalhes da demanda
 export function rotasDetalhesDemanda(app: Express) {
+    // Registra também as rotas de edição, status e histórico.
     rotasEdicaoReal(app);
 
     // Reunião 4: busca uma demanda pelo identificador.
     app.get("/demandas/:id", async function (req, res) {
+        // Valida o ID recebido na URL antes de acessar o banco.
         const id = lerId(req.params.id);
 
         if (id === null) {
@@ -33,6 +35,7 @@ export function rotasDetalhesDemanda(app: Express) {
 
         try {
             conn = await getConn();
+            // Exige login e um dos três perfis do sistema.
             const usuario = await buscarUsuarioLogado(conn, req);
             if (!usuario) {
                 return res.status(401).json({ mensagem: "Faça login para ver a demanda." });
@@ -41,6 +44,7 @@ export function rotasDetalhesDemanda(app: Express) {
                 return res.status(403).json({ mensagem: "Você não tem permissão para ver a demanda." });
             }
 
+            // Traz os dados da demanda com os nomes do projeto e do responsável (que pode estar vazio).
             const resultado = await conn.execute(
         `SELECT d.id_demanda AS "id",
                 d.titulo AS "titulo",
@@ -63,12 +67,17 @@ export function rotasDetalhesDemanda(app: Express) {
             { id }
             );
 
+            // Nenhuma linha significa que o ID não existe.
             if (!resultado.rows || resultado.rows.length === 0) {
                 return res.status(404).json({ mensagem: "Demanda não encontrada" });
             }
 
-            const demanda = resultado.rows[0] as { projetoId: number };
-            if (usuario.perfil !== "Administrador") {
+            // O Membro da Equipe pode ver a demanda atribuída a ele, mesmo fora do projeto.
+            const demanda = resultado.rows[0] as { projetoId: number; responsavelId: number | null };
+            const atribuidaAMim = usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id;
+
+            // Nos outros casos, quem não é Administrador precisa ter vínculo ativo com o projeto.
+            if (usuario.perfil !== "Administrador" && !atribuidaAMim) {
                 const vinculo = await conn.execute(
                     `SELECT 1 FROM participa
                      WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
@@ -79,17 +88,21 @@ export function rotasDetalhesDemanda(app: Express) {
                 }
             }
 
+            // Acesso liberado: devolve a demanda para a tela.
             return res.status(200).json(demanda);
         } catch (erro) {
+            // Registra o erro no terminal e responde sem expor detalhes do banco.
             console.error(erro);
             return res.status(500).json({ mensagem: "Erro ao buscar a demanda "});
         } finally {
+            // Devolve a conexão ao pool mesmo quando ocorre erro.
             if (conn) await conn.close();
         }
     });
 
     // Reunião 4: lista os comentários da demanda.
     app.get("/demandas/:id/comentarios", async function (req, res) {
+        // Valida o ID recebido na URL antes de acessar o banco.
         const id = lerId(req.params.id);
 
         if (id === null) {
@@ -110,19 +123,27 @@ export function rotasDetalhesDemanda(app: Express) {
                     return res.status(403).json({ mensagem: "Você não tem permissão para ver os comentários." });
                 }
 
+                // Busca o projeto e o responsável da demanda para conferir o acesso.
                 const demanda = await conn.execute(
-                    `SELECT idprojeto AS "projetoId" FROM demanda WHERE id_demanda = :id`,
+                    `SELECT idprojeto AS "projetoId", idusuario AS "responsavelId"
+                     FROM demanda WHERE id_demanda = :id`,
                     { id }
                 );
 
+                // Sem a demanda não há comentários para listar.
                 if (!demanda.rows || demanda.rows.length === 0) {
                     return res.status(404).json({
                         mensagem: "Demanda não encontrada"
                     });
                 }
 
-                if (usuario.perfil !== "Administrador") {
-                    const projetoId = (demanda.rows[0] as { projetoId: number }).projetoId;
+                // O Membro da Equipe pode ler os comentários da demanda atribuída a ele, mesmo fora do projeto.
+                const dadosDemanda = demanda.rows[0] as { projetoId: number; responsavelId: number | null };
+                const atribuidaAMim = usuario.perfil === "Membro da Equipe" && dadosDemanda.responsavelId === usuario.id;
+
+                // Nos outros casos, quem não é Administrador precisa ter vínculo ativo com o projeto.
+                if (usuario.perfil !== "Administrador" && !atribuidaAMim) {
+                    const projetoId = dadosDemanda.projetoId;
                     const vinculo = await conn.execute(
                         `SELECT 1 FROM participa
                          WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
@@ -133,6 +154,7 @@ export function rotasDetalhesDemanda(app: Express) {
                     }
                 }
 
+                // Lista os comentários com o nome do autor, do mais antigo para o mais novo.
                 const resultado = await conn.execute(
             `SELECT c.id_comentario AS "id",
                     c.iddemanda AS "demandaId",
@@ -147,19 +169,23 @@ export function rotasDetalhesDemanda(app: Express) {
                         { id }
                 );
 
+                // Demanda sem comentários devolve uma lista vazia.
                 return res.status(200).json(resultado.rows || []);
             } catch (erro) {
+                // Registra o erro no terminal e responde sem expor detalhes do banco.
                 console.error(erro);
                 return res.status(500).json({
                     mensagem: "Erro ao buscar comentários"
                 });
             } finally {
+                // Devolve a conexão ao pool mesmo quando ocorre erro.
                 if (conn) await conn.close();
             }
     })
 
     // Reunião 4: registra um comentário vinculado à demanda.
     app.post("/demandas/:id/comentarios", async function (req, res) {
+        // Lê o ID da URL e o texto enviado no corpo da requisição.
         const demandaId = lerId(req.params.id);
         const dados = req.body || {};
         const texto = dados.texto;
@@ -168,14 +194,17 @@ export function rotasDetalhesDemanda(app: Express) {
             return res.status(400).json({ mensagem: "ID da demanda inválido." });
         }
 
+    // Recusa comentário que não seja texto ou que tenha só espaços.
     if (typeof texto !== "string" || !texto.trim()) {
         return res.status(400).json({
             mensagem: "O comentário não pode estar vazio."
         });
     }
 
+    // Remove os espaços do começo e do fim antes de salvar.
     const textoLimpo = texto.trim();
 
+    // O limite é medido em bytes, pois letras acentuadas ocupam mais de um.
     if (Buffer.byteLength(textoLimpo, "utf8") > 1000) {
         return res.status(400).json({
             mensagem: "O comentário é muito longo."
@@ -187,6 +216,7 @@ export function rotasDetalhesDemanda(app: Express) {
     try {
         conn = await getConn();
 
+        // Só um usuário logado e com permissão para comentar pode continuar.
         const usuario = await buscarUsuarioLogado(conn, req);
         if (!usuario) {
             return res.status(401).json({ mensagem: "Faça login para comentar." });
@@ -195,19 +225,27 @@ export function rotasDetalhesDemanda(app: Express) {
             return res.status(403).json({ mensagem: "Você não tem permissão para comentar." });
         }
 
+        // Busca o projeto e o responsável da demanda para conferir o acesso.
         const demanda = await conn.execute(
-            `SELECT idprojeto AS "projetoId" FROM demanda WHERE id_demanda = :id`,
+            `SELECT idprojeto AS "projetoId", idusuario AS "responsavelId"
+             FROM demanda WHERE id_demanda = :id`,
             { id: demandaId }
         );
 
+        // Não é possível comentar em uma demanda que não existe.
         if (!demanda.rows || demanda.rows.length === 0) {
             return res.status(404).json({
                 mensagem: "Demanda não encontrada."
             });
         }
 
-        if (usuario.perfil !== "Administrador") {
-            const projetoId = (demanda.rows[0] as { projetoId: number }).projetoId;
+        // O Membro da Equipe pode comentar na demanda atribuída a ele, mesmo fora do projeto.
+        const dadosDemanda = demanda.rows[0] as { projetoId: number; responsavelId: number | null };
+        const atribuidaAMim = usuario.perfil === "Membro da Equipe" && dadosDemanda.responsavelId === usuario.id;
+
+        // Nos outros casos, quem não é Administrador precisa ter vínculo ativo com o projeto.
+        if (usuario.perfil !== "Administrador" && !atribuidaAMim) {
+            const projetoId = dadosDemanda.projetoId;
             const vinculo = await conn.execute(
                 `SELECT 1 FROM participa
                  WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
@@ -230,11 +268,13 @@ export function rotasDetalhesDemanda(app: Express) {
             mensagem: "Comentário criado com sucesso."
         });
     } catch (erro) {
+        // Registra o erro no terminal e responde sem expor detalhes do banco.
         console.error(erro);
         return res.status(500).json({
             mensagem: "Erro ao criar comentário."
         });
     } finally {
+        // Devolve a conexão ao pool mesmo quando ocorre erro.
         if (conn) await conn.close();
     }
     });

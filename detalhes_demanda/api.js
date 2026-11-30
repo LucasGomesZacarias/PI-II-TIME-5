@@ -1,7 +1,9 @@
 // Autor: Augusto Henrique Marçura.
 // Chamadas da tela de detalhes para o servidor do projeto.
+// Endereço do servidor local usado por todas as chamadas.
 const enderecoApi = "http://localhost:3000";
 
+// Faz uma consulta (GET) e devolve os dados; se der erro, repassa a mensagem do servidor.
 export async function consultarApi(caminho) {
     const resposta = await fetch(enderecoApi + caminho);
     const dados = await resposta.json();
@@ -11,6 +13,7 @@ export async function consultarApi(caminho) {
     return dados;
 }
 
+// Devolve o usuário logado, ou null se não houver sessão ou o servidor não responder.
 export async function usuarioDaSessao() {
     try {
         const resposta = await fetch(enderecoApi + "/sessao");
@@ -21,6 +24,7 @@ export async function usuarioDaSessao() {
     }
 }
 
+// Envia um novo comentário para a demanda.
 export async function enviarComentario(id, texto) {
     const resposta = await fetch(enderecoApi + "/demandas/" + encodeURIComponent(id) + "/comentarios", {
         method: "POST",
@@ -33,6 +37,7 @@ export async function enviarComentario(id, texto) {
     }
 }
 
+// Altera somente o status; o servidor confere se a mudança é permitida.
 export async function atualizarStatus(caminho, status) {
     const resposta = await fetch(enderecoApi + caminho + "/status", {
         method: "PATCH",
@@ -45,6 +50,7 @@ export async function atualizarStatus(caminho, status) {
     }
 }
 
+// Busca as alterações já registradas na demanda.
 export async function buscarHistorico(caminho) {
     const resposta = await fetch(enderecoApi + caminho + "/historico");
     const dados = await resposta.json();

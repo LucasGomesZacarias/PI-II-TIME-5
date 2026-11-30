@@ -29,7 +29,32 @@ function criarContagens(valores: string[], linhas: LinhaContagem[]) {
 // Registra as rotas relacionadas ao dashboard.
 export function rotasDashboard(app: Express) {
   // Retorna todos os dados necessários para montar o dashboard (só para quem fez login).
-  app.get("/dashboard", exigirLogin, async (_req: Request, res: Response) => {
+  app.get("/dashboard", exigirLogin, async (req: Request, res: Response) => {
+    const usuario = req.session.usuario;
+
+    if (!usuario) {
+      return res.status(401).json({ mensagem: "Faça login para continuar" });
+    }
+
+    // O Administrador vê todas as demandas; o Líder só as dos projetos em que participa;
+    // o Membro vê as dos projetos em que participa e também as atribuídas a ele.
+    let ondeProjeto = "";
+    let eProjeto = "";
+    let binds = {};
+
+    if (usuario.perfil !== "Administrador") {
+      let filtro = `d.idProjeto IN (SELECT id_projeto FROM participa WHERE id_usuario = :usuarioId AND ativo = 1)`;
+
+      // Os parênteses mantêm o OR junto quando o filtro vem depois de um AND.
+      if (usuario.perfil === "Membro da Equipe") {
+        filtro = `(${filtro} OR d.idUsuario = :usuarioId)`;
+      }
+
+      ondeProjeto = `WHERE ${filtro}`;
+      eProjeto = `AND ${filtro}`;
+      binds = { usuarioId: usuario.id };
+    }
+
     let conn;
 
     try {
@@ -49,29 +74,33 @@ export function rotasDashboard(app: Express) {
         // Total geral de demandas cadastradas.
         conn.execute(`
           SELECT COUNT(*) AS "total"
-          FROM Demanda
-        `),
+          FROM Demanda d
+          ${ondeProjeto}
+        `, binds),
 
         // Quantidade de demandas para cada status.
         conn.execute(`
-          SELECT status AS "chave", COUNT(*) AS "quantidade"
-          FROM Demanda
-          GROUP BY status
-        `),
+          SELECT d.status AS "chave", COUNT(*) AS "quantidade"
+          FROM Demanda d
+          ${ondeProjeto}
+          GROUP BY d.status
+        `, binds),
 
         // Quantidade de demandas para cada prioridade.
         conn.execute(`
-          SELECT prioridade AS "chave", COUNT(*) AS "quantidade"
-          FROM Demanda
-          GROUP BY prioridade
-        `),
+          SELECT d.prioridade AS "chave", COUNT(*) AS "quantidade"
+          FROM Demanda d
+          ${ondeProjeto}
+          GROUP BY d.prioridade
+        `, binds),
 
         // Quantidade de demandas para cada tipo.
         conn.execute(`
-          SELECT tipo AS "chave", COUNT(*) AS "quantidade"
-          FROM Demanda
-          GROUP BY tipo
-        `),
+          SELECT d.tipo AS "chave", COUNT(*) AS "quantidade"
+          FROM Demanda d
+          ${ondeProjeto}
+          GROUP BY d.tipo
+        `, binds),
 
         // Demandas críticas que ainda não foram concluídas ou canceladas.
         conn.execute(`
@@ -89,8 +118,9 @@ export function rotasDashboard(app: Express) {
           LEFT JOIN Usuario u ON u.id_usuario = d.idUsuario
           WHERE d.prioridade = 'Crítica'
             AND d.status IN ('Aberta', 'Em andamento', 'Em revisão')
+            ${eProjeto}
           ORDER BY d.prazo NULLS LAST, d.id_demanda
-        `),
+        `, binds),
 
         // Demandas em aberto cujo prazo acontece entre hoje e os próximos 7 dias.
         conn.execute(`
@@ -109,8 +139,9 @@ export function rotasDashboard(app: Express) {
           WHERE d.status IN ('Aberta', 'Em andamento', 'Em revisão')
             AND d.prazo >= TRUNC(SYSDATE)
             AND d.prazo < TRUNC(SYSDATE) + 8
+            ${eProjeto}
           ORDER BY d.prazo, d.id_demanda
-        `),
+        `, binds),
 
         // Todas as demandas, com o prazo mais próximo primeiro (sem prazo por último).
         conn.execute(`
@@ -122,8 +153,9 @@ export function rotasDashboard(app: Express) {
             d.status AS "status",
             TO_CHAR(d.prazo, 'YYYY-MM-DD') AS "prazo"
           FROM Demanda d
+          ${ondeProjeto}
           ORDER BY d.prazo NULLS LAST, d.id_demanda
-        `),
+        `, binds),
       ]);
 
       // Obtém o total retornado pelo banco.

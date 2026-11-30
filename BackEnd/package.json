@@ -8,7 +8,7 @@
     "dev": "npx tsc-watch --onSuccess \"node ./lib/server.js\""
   },
   "keywords": [],
-  "author": "",
+  "author": "Lucas Gomes Zacarias - RA 26003288",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {

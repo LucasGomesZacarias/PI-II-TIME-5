@@ -1,23 +1,47 @@
 //<!-- Lucas Gomes Zacarias - RA 26003288 -->
+// Componente <lista-demandas>: mostra a tabela com as demandas recebidas da API.
+
+// evita que um texto vindo da API seja interpretado como HTML
+function escaparHtml(texto) {
+    const trocas = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+    return String(texto).replace(/[&<>"']/g, (caractere) => trocas[caractere]);
+}
+
 export class ListaDemandas extends HTMLElement {
     constructor() {
         super();
+        // cria a área própria do componente (o CSS daqui não mistura com o da página)
         this.attachShadow({ mode: 'open' });
 
+        // começa sem demandas até a página enviar a lista
         this._demandas = [];
+
+        // o botão Editar fica escondido até a página confirmar o perfil
+        this._podeEditar = false;
     }
 
+    // a página faz lista.podeEditar = true para Administrador e Líder; redesenha a tabela
+    set podeEditar(valor) {
+        this._podeEditar = valor;
+        this.render();
+    }
+
+    // a página faz lista.demandas = dados; guarda a lista e redesenha a tabela
     set demandas(dados) {
         this._demandas = dados;
         this.render();
     }
 
+    // roda quando o componente aparece na página
     connectedCallback() {
         this.render();
     }
 
+    // monta o HTML da tabela com as demandas
     render() {
 
+        // estilos da tabela, das etiquetas de prioridade e das cores de status
         const css = `
             * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
             a { color: inherit; text-decoration: none; }
@@ -46,6 +70,8 @@ export class ListaDemandas extends HTMLElement {
             .status.aberta { color: #4ea1ff; }
             .status.andamento { color: #f5a623; }
             .status.concluida { color: #34d399; }
+            .status.revisao { color: #b3a3ff; }
+            .status.cancelada { color: #8d899c; }
             
             .acoes { white-space: nowrap; }
             .btn-acao { margin-right: 10px; padding: 0; background: none; border: none; color: #8566ff; font-size: 14px; font-weight: bold; cursor: pointer; }
@@ -58,6 +84,7 @@ export class ListaDemandas extends HTMLElement {
             }
         `;
 
+        // sem demandas: mostra a mensagem de lista vazia
         if (!this._demandas || this._demandas.length === 0) {
             this.shadowRoot.innerHTML = `
                 <style>${css}</style>
@@ -76,31 +103,34 @@ export class ListaDemandas extends HTMLElement {
             return;
         }
 
+        // uma linha <tr> para cada demanda, com links para detalhes e edição
         const linhasTabela = this._demandas.map(demanda => `
             <tr>
                 <td>
-                    <a href="/detalhes_demanda/detalhesDemandas.html?id=${demanda.id}" class="titulo-demanda">
-                        ${demanda.codigo} - ${demanda.titulo}
+                    <a href="/detalhes_demanda/detalhesDemandas.html?id=${escaparHtml(demanda.id)}" class="titulo-demanda">
+                        ${escaparHtml(demanda.codigo)} - ${escaparHtml(demanda.titulo)}
                     </a>
                 </td>
-                <td>${demanda.projeto}</td>
-                <td>${demanda.tipo}</td>
-                <td><span class="tag ${demanda.classePrioridade}">${demanda.prioridade}</span></td>
-                <td><span class="status ${demanda.classeStatus}">${demanda.status}</span></td>
-                <td>${demanda.responsavel}</td>
-                <td>${demanda.dataCriacao}</td>
-                <td>${demanda.prazo}</td>
+                <td>${escaparHtml(demanda.projeto)}</td>
+                <td>${escaparHtml(demanda.tipo)}</td>
+                <td><span class="tag ${escaparHtml(demanda.classePrioridade)}">${escaparHtml(demanda.prioridade)}</span></td>
+                <td><span class="status ${escaparHtml(demanda.classeStatus)}">${escaparHtml(demanda.status)}</span></td>
+                <td>${escaparHtml(demanda.responsavel)}</td>
+                <td>${escaparHtml(demanda.dataCriacao)}</td>
+                <td>${escaparHtml(demanda.prazo)}</td>
                 <td class="acoes">
-                    <a href="/detalhes_demanda/detalhesDemandas.html?id=${demanda.id}">
+                    <a href="/detalhes_demanda/detalhesDemandas.html?id=${escaparHtml(demanda.id)}">
                         <button class="btn-acao" type="button">Detalhes</button>
                     </a>
-                    <a href="/EdicaoDemanda/edicaoDemanda.html?id=${demanda.id}">
+                    ${this._podeEditar ? `
+                    <a href="/EdicaoDemanda/edicaoDemanda.html?id=${escaparHtml(demanda.id)}">
                         <button class="btn-acao" type="button">Editar</button>
-                    </a>
+                    </a>` : ''}
                 </td>
             </tr>
         `).join('');
 
+        // coloca o título com a quantidade e a tabela completa no componente
         this.shadowRoot.innerHTML = `
             <style>${css}</style>
             <section class="bloco">

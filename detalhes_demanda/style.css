@@ -139,6 +139,13 @@ section h2 {
     background-color: #8566ff;
 }
 
+/* Botão sem preenchimento, usado no Cancelar demanda */
+.botao-secundario {
+    background-color: transparent;
+    color: #edecf3;
+    border-color: #9a97ac;
+}
+
 .aviso {
     margin-top: 20px;
     color: #ff9f40;

@@ -1,8 +1,11 @@
-export class NavBarComp extends HTMLElement{ 
+// Autor: Lucas Gomes Zacarias - RA 26003288
+// Componente <comp-navbar>: barra do topo com o menu, o nome de quem está logado e o botão Sair.
+export class NavBarComp extends HTMLElement{
     constructor(){
         super();
         // Determina se pode ou não receber alterações de fora
         this.attachShadow({ mode: 'open' });
+        // a página informa qual item do menu fica destacado (ex.: pagina-atual="dashboard")
         const paginaAtual = this.getAttribute('pagina-atual');
 
         //Crie seu Componete Padrão aqui
@@ -101,7 +104,9 @@ export class NavBarComp extends HTMLElement{
                     padding: 18px 24px;
                 }
 
-                .usuario {
+                /* no celular esconde o avatar e o nome, mas mantém o botão Sair */
+                .avatar,
+                #nomeUsuario {
                     display: none;
                 }
 
@@ -113,14 +118,17 @@ export class NavBarComp extends HTMLElement{
         
         <header class="cabecalho">
 
-            <a href="#inicio" class="logo">nexo<span>.</span></a>
+            <!-- logo do sistema -->
+            <a href="/Dashboard/dashboard.html" class="logo">nexo<span>.</span></a>
 
+            <!-- links das telas; a classe "ativo" destaca a página atual -->
             <nav class="menu">
                 <a href="/Dashboard/dashboard.html" class="${paginaAtual === 'dashboard' ? 'ativo' : ''}">Dashboard</a>
                 <a href="/ListagemDemandas/ListagemDemandas.html" class="${paginaAtual === 'demandas' ? 'ativo' : ''}">Demandas</a>
                 <a href="/Projetos/projetos.html" class="${paginaAtual === 'projetos' ? 'ativo' : ''}">Projetos</a>
             </nav>
 
+            <!-- iniciais, nome de quem está logado e botão de sair -->
             <div class="usuario">
                 <span class="avatar" id="avatarUsuario"></span>
                 <span id="nomeUsuario"></span>
@@ -144,6 +152,7 @@ export class NavBarComp extends HTMLElement{
             }
 
             const usuario = await resposta.json();
+            // separa o nome em palavras para pegar a primeira letra do primeiro e do último nome
             const partes = usuario.nome.trim().split(/\s+/);
             const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
 

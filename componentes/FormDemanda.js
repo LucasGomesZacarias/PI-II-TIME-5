@@ -1,11 +1,14 @@
 //<!-- Lucas Gomes Zacarias - RA 26003288 -->
 import { iniciarValidacaoFiltros } from './ValidPesquisaDemandas.js';
+// Componente <form-demandas>: formulário de busca, filtros e ordenação da listagem.
 export class FormDemandas extends HTMLElement {
     constructor() {
         super();
+        // cria a área própria do componente
         this.attachShadow({ mode: 'open' });
 
-        this.shadowRoot.innerHTML = ` 
+        // campos de busca, filtro por projeto/status/prioridade/responsável e ordenação
+        this.shadowRoot.innerHTML = `
         <link rel="stylesheet" href="/ListagemDemandas/Listagem.css">
         
         <form class="filtros">
@@ -51,6 +54,7 @@ export class FormDemandas extends HTMLElement {
         `;
     }
 
+    // quando o componente aparece: liga a validação do botão Filtrar e preenche os selects
     async connectedCallback() {
         iniciarValidacaoFiltros(this.shadowRoot);
         await this.carregarProjetos();
@@ -61,6 +65,7 @@ export class FormDemandas extends HTMLElement {
     async carregarProjetos() {
         try {
             const resposta = await fetch('http://localhost:3000/projetos');
+            // se a API der erro, o select fica só com "Todos os Projetos"
             if (!resposta.ok) return;
 
             const projetos = await resposta.json();
@@ -84,6 +89,7 @@ export class FormDemandas extends HTMLElement {
             const resposta = await fetch('http://localhost:3000/usuarios');
             if (!resposta.ok) throw new Error('Erro ao carregar responsáveis');
             const usuarios = await resposta.json();
+            // tira o "Carregando..." e coloca a opção de todos + um item por usuário
             select.textContent = '';
             const todos = document.createElement('option');
             todos.value = '';
@@ -96,6 +102,7 @@ export class FormDemandas extends HTMLElement {
                 select.appendChild(opcao);
             }
         } catch (erro) {
+            // não carregou: desliga o select e avisa no próprio campo
             select.disabled = true;
             select.options[0].textContent = 'Não foi possível carregar os responsáveis';
             console.error(erro);

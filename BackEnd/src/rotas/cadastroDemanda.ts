@@ -8,15 +8,30 @@ import { podeFazer } from "../permissoes";
 // cadastra as rotas da tela de cadastro de demanda no app do servidor
 export function rotasCadastroDemanda(app: Express) {
 
-    // lista os projetos pré-cadastrados no banco (só para quem fez login)
+    // lista os projetos de quem está logado (o Administrador vê todos)
     app.get("/projetos", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para continuar" });
+        }
+
         let conn;
 
         try {
             conn = await getConn();
 
             // as aspas nos apelidos deixam as chaves do JSON em minúsculo (id e nome)
-            const result = await conn.execute(`SELECT id as "id", nome as "nome" FROM projetos ORDER BY nome`);
+            let sql = `SELECT id_projeto as "id", nome as "nome" FROM Projeto`;
+
+            // os outros perfis só veem os projetos em que participam
+            if (usuario.perfil !== "Administrador") {
+                sql += " WHERE id_projeto IN (SELECT id_projeto FROM participa WHERE id_usuario = :usuarioId AND ativo = 1)";
+            }
+
+            sql += " ORDER BY nome";
+
+            const result = await conn.execute(sql, usuario.perfil !== "Administrador" ? { usuarioId: usuario.id } : {});
 
             return res.status(200).json(result.rows ?? []);
         } catch (erro) {
@@ -49,6 +64,24 @@ export function rotasCadastroDemanda(app: Express) {
             return res.status(400).json({ mensagem: "Título, descrição, tipo, prioridade e projeto são obrigatórios" });
         }
 
+        // título e descrição precisam ser texto
+        if (typeof titulo !== "string" || typeof descricao !== "string") {
+            return res.status(400).json({ mensagem: "Título e descrição precisam ser texto" });
+        }
+
+        // tira os espaços do começo e do fim antes de conferir o tamanho e gravar
+        const tituloDemanda = titulo.trim();
+        const descricaoDemanda = descricao.trim();
+
+        // mesmos limites da tela de cadastro e da edição
+        if (tituloDemanda.length < 2 || tituloDemanda.length > 100) {
+            return res.status(400).json({ mensagem: "O título deve ter entre 2 e 100 caracteres" });
+        }
+
+        if (descricaoDemanda.length < 10 || descricaoDemanda.length > 500) {
+            return res.status(400).json({ mensagem: "A descrição deve ter entre 10 e 500 caracteres" });
+        }
+
         // o tipo precisa ser um dos valores aceitos
         if (!tiposValidos.includes(tipo)) {
             return res.status(400).json({ mensagem: "Tipo inválido. Use Tarefa, Defeito, Melhoria ou Documentação" });
@@ -75,11 +108,15 @@ export function rotasCadastroDemanda(app: Express) {
         let prazoDemanda = null;
 
             if (prazo) {
-                const dataPrazo = new Date(prazo + "T00:00:00");
                 const formatoCorreto = /^\d{4}-\d{2}-\d{2}$/.test(prazo);
 
-                if (!formatoCorreto || Number.isNaN(dataPrazo.getTime())) {
+                if (!formatoCorreto || Number.isNaN(Date.parse(prazo))) {
                     return res.status(400).json({ mensagem: "Prazo inválido. Use o formato AAAA-MM-DD" });
+                }
+
+                // o JavaScript aceita 2026-02-31 e passa para março: se a data mudar, ela não existe
+                if (new Date(prazo).toISOString().slice(0, 10) !== prazo) {
+                    return res.status(400).json({ mensagem: "Prazo inválido. Essa data não existe no calendário" });
                 }
 
                 // confere na API externa se o prazo cai em feriado nacional
@@ -104,26 +141,43 @@ export function rotasCadastroDemanda(app: Express) {
             conn = await getConn();
 
             // verifica se o projeto informado existe no banco
-            const projeto = await conn.execute(`SELECT id FROM projetos WHERE id = :id`, { id: idProjeto });
+            const projeto = await conn.execute(`SELECT id_projeto FROM Projeto WHERE id_projeto = :id`, { id: idProjeto });
 
             if (!projeto.rows || projeto.rows.length === 0) {
                 return res.status(400).json({ mensagem: "Projeto não encontrado" });
             }
 
-            // o responsável é opcional, mas se for informado o usuário precisa existir no banco
+            // o Líder só cria demanda nos projetos em que participa
+            if (usuario.perfil !== "Administrador") {
+                const vinculo = await conn.execute(
+                    `SELECT id_projeto FROM participa
+                     WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
+                    { projetoId: idProjeto, usuarioId: usuario.id }
+                );
+
+                if (!vinculo.rows || vinculo.rows.length === 0) {
+                    return res.status(403).json({ mensagem: "Você não participa deste projeto" });
+                }
+            }
+
+            // o responsável é opcional, mas se for informado precisa participar do projeto
             if (idResponsavel !== null) {
-                const responsavel = await conn.execute(`SELECT id FROM usuarios WHERE id = :id`, { id: idResponsavel });
+                const responsavel = await conn.execute(
+                    `SELECT id_usuario FROM participa
+                     WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
+                    { projetoId: idProjeto, usuarioId: idResponsavel }
+                );
 
                 if (!responsavel.rows || responsavel.rows.length === 0) {
-                    return res.status(400).json({ mensagem: "Responsável não encontrado" });
+                    return res.status(400).json({ mensagem: "O responsável precisa participar do projeto" });
                 }
             }
 
             // grava a demanda: o status e as datas são definidos aqui, mesmo que venham na requisição
             await conn.execute(
-                `INSERT INTO demandas (titulo, descricao, tipo, prioridade, status, projeto_id, responsavel_id, prazo, data_criacao, data_atualizacao)
+                `INSERT INTO Demanda (titulo, descricao, tipo, prioridade, status, idProjeto, idUsuario, prazo, data_criacao, data_atualizacao)
                  VALUES (:titulo, :descricao, :tipo, :prioridade, 'Aberta', :projetoId, :responsavelId, TO_DATE(:prazo, 'YYYY-MM-DD'), SYSTIMESTAMP, SYSTIMESTAMP)`,
-                { titulo, descricao, tipo, prioridade, projetoId: idProjeto, responsavelId: idResponsavel, prazo: prazoDemanda },
+                { titulo: tituloDemanda, descricao: descricaoDemanda, tipo, prioridade, projetoId: idProjeto, responsavelId: idResponsavel, prazo: prazoDemanda },
                 { autoCommit: true }
             );
 

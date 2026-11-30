@@ -2,7 +2,13 @@
 import { Express, Request, Response } from "express";
 import { getConn } from "../db";
 import bcrypt from "bcryptjs";
-import { exigirLogin } from "../autenticacao";
+import { exigirLogin, UsuarioLogado } from "../autenticacao";
+
+// usuário como vem do banco: os dados da sessão + status e senha
+interface UsuarioBanco extends UsuarioLogado {
+    status: string;
+    senha: string;
+}
 
 // mesmas regras de e-mail e senha da tela de login (script.js), repetidas aqui
 // porque a validação do servidor não pode depender do navegador
@@ -38,13 +44,13 @@ export function rotasUsuarios(app: Express) {
             conn = await getConn();
 
             // o e-mail é guardado em minúsculo, então a busca também usa minúsculo
-            const result = await conn.execute(
+            const result = await conn.execute<UsuarioBanco>(
                 `SELECT id_usuario as "id", nome as "nome", email as "email", perfil as "perfil", status as "status", senha as "senha"
                  FROM Usuario WHERE email = :email`,
                 { email: String(email).trim().toLowerCase() }
             );
 
-            const usuario = result.rows?.[0] as any;
+            const usuario = result.rows?.[0];
 
             // mesma mensagem para e-mail inexistente e senha errada (não revela qual dos dois errou)
             if (!usuario || !(await bcrypt.compare(String(senha), usuario.senha))) {
@@ -56,17 +62,19 @@ export function rotasUsuarios(app: Express) {
                 return res.status(403).json({ mensagem: "Usuário inativo. Procure o administrador", campo: "email" });
             }
 
-            // a senha e o status não saem na resposta
-            const { senha: _senha, status: _status, ...usuarioSemSenha } = usuario;
-
             // cria outra sessão (novo identificador) depois do login
             return req.session.regenerate((erro) => {
                 if (erro) {
                     return res.status(500).json({ mensagem: "Erro ao fazer login" });
                 }
 
-                // guarda quem entrou na sessão (sem a senha)
-                req.session.usuario = usuarioSemSenha;
+                // guarda quem entrou na sessão (sem a senha e sem o status)
+                req.session.usuario = {
+                    id: usuario.id,
+                    nome: usuario.nome,
+                    email: usuario.email,
+                    perfil: usuario.perfil
+                };
 
                 // espera gravar a sessão antes da tela abrir a próxima página
                 return req.session.save((erro) => {
@@ -191,12 +199,7 @@ export function rotasUsuarios(app: Express) {
                 mensagem: "Usuário cadastrado com sucesso!",
                 usuario: { nome: nomeLimpo, email: emailLimpo, perfil: "Membro da Equipe" }
             });
-        } catch (erro: any) {
-            // ORA-00001: dois cadastros do mesmo e-mail ao mesmo tempo
-            if (erro?.errorNum === 1) {
-                return res.status(409).json({ mensagem: "Já existe um usuário com esse e-mail", campo: "email" });
-            }
-
+        } catch (erro) {
             console.error(erro);
             return res.status(500).json({ mensagem: "Erro ao cadastrar o usuário" });
         } finally {

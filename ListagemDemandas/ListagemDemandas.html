@@ -1,7 +1,6 @@
+<!-- Lucas Gomes Zacarias - RA 26003288 -->
 <!DOCTYPE html>
 <html lang="pt-BR">
-
-<!-- Lucas Gomes Zacarias - RA 26003288 -->
 
 <head>
     <meta charset="UTF-8">
@@ -30,7 +29,8 @@
                     registradas no sistema de acordo com seu perfil de acesso.
                 </p>
             </div>
-            <a href="/CadastroDemanda/cadastroDemanda.html">
+            <!-- começa escondido: só aparece para Administrador e Líder de Projeto -->
+            <a id="nova-demanda" href="/CadastroDemanda/cadastroDemanda.html" hidden>
                 <button class="botao" type="button">
                     + Nova Demanda
                 </button>
@@ -64,6 +64,31 @@
             alert("Não foi possível carregar as demandas.");
         }
     }
+
+    // consulta o perfil de quem está logado e mostra os botões de criar e editar
+    async function verificarPerfil() {
+        await customElements.whenDefined('lista-demandas');
+
+        try {
+            const resposta = await fetch('/sessao');
+
+            // sem saber o perfil, os botões continuam escondidos
+            if (!resposta.ok) {
+                return;
+            }
+
+            const usuario = await resposta.json();
+
+            if (usuario.perfil === "Administrador" || usuario.perfil === "Líder de Projeto") {
+                document.getElementById('nova-demanda').hidden = false;
+                document.getElementById('minha-lista').podeEditar = true;
+            }
+        } catch (erro) {
+            console.error(erro);
+        }
+    }
+
+    verificarPerfil();
 
     // quando o usuário clica em Filtrar, busca com os filtros escolhidos
     document.querySelector('form-demandas').addEventListener('filtrar', (evento) => {

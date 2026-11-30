@@ -1,4 +1,5 @@
 {
+  "author": "Felipe Evangelista Cruz",
   "dependencies": {
     "bcryptjs": "^3.0.3"
   }

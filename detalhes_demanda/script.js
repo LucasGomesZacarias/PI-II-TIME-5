@@ -37,6 +37,25 @@ function mostrarComentario(comentarios){
     }
 }
 
+// Nome em português de cada campo gravado no histórico
+const nomesCampos = {
+    titulo: "o título",
+    descricao: "a descrição",
+    tipo: "o tipo",
+    prioridade: "a prioridade",
+    projetoId: "o projeto",
+    responsavelId: "o responsável",
+    prazo: "o prazo",
+    status: "o status"
+};
+
+// Prepara um valor do histórico para a leitura; o prazo vira DD/MM/AAAA
+function formatarValor(campo, valor) {
+    if (!valor) return "não definido";
+    if (campo === "prazo") return valor.split("-").reverse().join("/");
+    return valor;
+}
+
 // Mostra na tela as alterações recebidas da API
 function mostrarHistorico(historico){
     const lista = elemento("#lista-historico");
@@ -52,7 +71,10 @@ function mostrarHistorico(historico){
         bloco.className = "alteracao";
 
         const descricao = document.createElement("p");
-        descricao.textContent = alteracao.autor + " alterou " + alteracao.campo + " de " + (alteracao.valorAnterior || "não definido") + " para " + (alteracao.valorNovo || "não definido") + ".";
+        const campo = nomesCampos[alteracao.campo] || alteracao.campo;
+        const anterior = formatarValor(alteracao.campo, alteracao.valorAnterior);
+        const novo = formatarValor(alteracao.campo, alteracao.valorNovo);
+        descricao.textContent = alteracao.autor + " alterou " + campo + " da demanda de " + anterior + " para " + novo + ".";
 
         const data = document.createElement("p");
         data.className = "data";
@@ -140,29 +162,68 @@ async function iniciar() {
             : "Não definido";
         elemento("#detalhes").hidden = false;
         elemento("#secao-comentarios").hidden = false;
-        if (usuario && usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id) {
-            let proximoStatus = "";
-            if (demanda.status === "Aberta") proximoStatus = "Em andamento";
-            if (demanda.status === "Em andamento") proximoStatus = "Em revisão";
-            if (proximoStatus) {
-                const opcao = document.createElement("option");
-                opcao.value = proximoStatus;
-                opcao.textContent = proximoStatus;
-                elemento("#novo-status").append(opcao);
-                elemento("#secao-status").hidden = false;
-                elemento("#formulario-status").addEventListener("submit", async function (evento) {
-                    evento.preventDefault();
-                    const botao = elemento("#formulario-status").querySelector("button");
-                    botao.disabled = true;
-                    try {
-                        await atualizarStatus(caminho, elemento("#novo-status").value);
-                        window.location.reload();
-                    } catch (erro) {
-                        elemento("#mensagem-status").textContent = erro instanceof Error ? erro.message : "Não foi possível atualizar o status.";
-                        botao.disabled = false;
-                    }
-                });
+        // Administrador e Líder fazem qualquer passo do ciclo de vida; o Membro só os dois primeiros.
+        const ehGestor = usuario && (usuario.perfil === "Administrador" || usuario.perfil === "Líder de Projeto");
+        const ehMembroResponsavel = usuario && usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id;
+
+        // Próximos status que aparecem no seletor
+        let proximoStatus = "";
+        if ((ehGestor || ehMembroResponsavel) && demanda.status === "Aberta") proximoStatus = "Em andamento";
+        if ((ehGestor || ehMembroResponsavel) && demanda.status === "Em andamento") proximoStatus = "Em revisão";
+        // Em revisão: o Administrador e o Líder podem devolver a demanda para Em andamento
+        if (ehGestor && demanda.status === "Em revisão") proximoStatus = "Em andamento";
+
+        // Concluir e cancelar são só do Administrador e do Líder
+        const podeConcluir = ehGestor && demanda.status === "Em revisão";
+        const podeCancelar = ehGestor && demanda.status !== "Concluída" && demanda.status !== "Cancelada";
+
+        // Envia o novo status para o servidor e recarrega a página
+        async function mudarStatus(novoStatus) {
+            const botoes = elemento("#secao-status").querySelectorAll("button");
+            botoes.forEach(function (botao) { botao.disabled = true; });
+            try {
+                await atualizarStatus(caminho, novoStatus);
+                window.location.reload();
+            } catch (erro) {
+                elemento("#mensagem-status").textContent = erro instanceof Error ? erro.message : "Não foi possível atualizar o status.";
+                botoes.forEach(function (botao) { botao.disabled = false; });
             }
+        }
+
+        if (proximoStatus || podeConcluir || podeCancelar) {
+            elemento("#secao-status").hidden = false;
+        }
+
+        if (proximoStatus) {
+            const opcao = document.createElement("option");
+            opcao.value = proximoStatus;
+            opcao.textContent = demanda.status === "Em revisão" ? "Voltar para Em andamento" : proximoStatus;
+            elemento("#novo-status").append(opcao);
+            elemento("#formulario-status").addEventListener("submit", function (evento) {
+                evento.preventDefault();
+                mudarStatus(elemento("#novo-status").value);
+            });
+        } else {
+            // sem próximo passo (ex.: só cancelar), o seletor não aparece
+            elemento("#formulario-status").hidden = true;
+        }
+
+        if (podeConcluir) {
+            elemento("#botao-concluir").hidden = false;
+            elemento("#botao-concluir").addEventListener("click", function () {
+                if (window.confirm("Concluir esta demanda? Depois de concluída ela não pode mais mudar de status.")) {
+                    mudarStatus("Concluída");
+                }
+            });
+        }
+
+        if (podeCancelar) {
+            elemento("#botao-cancelar-demanda").hidden = false;
+            elemento("#botao-cancelar-demanda").addEventListener("click", function () {
+                if (window.confirm("Cancelar esta demanda? Depois de cancelada ela não pode mais mudar de status.")) {
+                    mudarStatus("Cancelada");
+                }
+            });
         }
         if (usuario) {
             try {

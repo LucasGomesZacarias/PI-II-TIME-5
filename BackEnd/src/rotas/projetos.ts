@@ -1,30 +1,40 @@
 // Autor: Luiz Felipe da Conceição
 import { Express, Request, Response } from "express";
-import oracledb, { Connection } from "oracledb";
 import { getConn } from "../db";
-import { buscarUsuarioLogado, UsuarioLogado } from "../autenticacao";
+import { exigirLogin, UsuarioLogado } from "../autenticacao";
 
+// papéis que uma pessoa pode ter dentro de um projeto (coluna papel da tabela participa)
 const PAPEL_LIDER = "Líder";
 const PAPEL_MEMBRO = "Membro";
 
-// quando algo impede a rota de continuar (sem login, projeto inexistente...)
-interface Falha {
-    status: number;
-    mensagem: string;
-}
-
-interface ContextoProjeto {
-    usuario: UsuarioLogado;
-    projeto: { id: number; nome: string };
-    papel: string | null;  // papel de quem pede neste projeto (null se não participa)
-}
-
-interface LinhaProjeto {
+// projeto como vem do banco
+interface ProjetoBanco {
     id: number;
     nome: string;
+}
+
+// uma linha da lista de projetos devolvida pelo banco
+interface LinhaProjeto extends ProjetoBanco {
     lider: string | null;
     totalMembros: number;
     meuPapel: string | null;
+}
+
+// projeto da lista + se quem está logado pode adicionar/remover pessoas
+interface ProjetoResumo extends LinhaProjeto {
+    podeGerenciar: boolean;
+}
+
+// vínculo da pessoa com o projeto (tabela participa)
+interface VinculoBanco {
+    papel: string;
+    ativo: number;
+}
+
+// usuário escolhido para entrar ou sair do projeto
+interface UsuarioBanco {
+    id: number;
+    perfil: string;
 }
 
 // só o Administrador ou o Líder do projeto adiciona e remove pessoas
@@ -32,55 +42,21 @@ function podeGerenciar(usuario: UsuarioLogado, papel: string | null): boolean {
     return usuario.perfil === "Administrador" || papel === PAPEL_LIDER;
 }
 
-// confere quem está chamando e carrega o projeto da URL (/projetos/:id/...)
-async function carregarProjeto(conn: Connection, req: Request): Promise<ContextoProjeto | Falha> {
-    const usuario = await buscarUsuarioLogado(conn, req);
-
-    if (!usuario) {
-        return { status: 401, mensagem: "Faça login para continuar" };
-    }
-
-    const idProjeto = Number(req.params.id);
-
-    if (!Number.isInteger(idProjeto) || idProjeto <= 0) {
-        return { status: 400, mensagem: "Projeto inválido" };
-    }
-
-    const result = await conn.execute(
-        `SELECT id_projeto as "id", nome as "nome" FROM Projeto WHERE id_projeto = :id`,
-        { id: idProjeto }
-    );
-    const projeto = result.rows?.[0] as { id: number; nome: string } | undefined;
-
-    if (!projeto) {
-        return { status: 404, mensagem: "Projeto não encontrado" };
-    }
-
-    const vinculo = await conn.execute(
-        `SELECT papel as "papel" FROM participa
-         WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
-        { projetoId: projeto.id, usuarioId: usuario.id }
-    );
-    const linha = vinculo.rows?.[0] as { papel: string } | undefined;
-
-    return { usuario, projeto, papel: linha ? linha.papel : null };
-}
-
 // cadastra as rotas da tela de Projetos no app do servidor
 export function rotasProjetos(app: Express) {
 
     // lista os projetos de quem está logado (o Administrador vê todos)
-    app.get("/projetos/resumo", async (req: Request, res: Response) => {
+    app.get("/projetos/resumo", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para ver os projetos" });
+        }
+
         let conn;
 
         try {
             conn = await getConn();
-
-            const usuario = await buscarUsuarioLogado(conn, req);
-
-            if (!usuario) {
-                return res.status(401).json({ mensagem: "Faça login para ver os projetos" });
-            }
 
             // os outros perfis só veem os projetos em que participam
             let filtro = "";
@@ -90,7 +66,8 @@ export function rotasProjetos(app: Express) {
                                         WHERE v.id_projeto = p.id_projeto AND v.id_usuario = :usuarioId AND v.ativo = 1)`;
             }
 
-            const result = await conn.execute(
+            // para cada projeto: nome do líder, total de pessoas e o papel de quem está logado
+            const result = await conn.execute<LinhaProjeto>(
                 `SELECT p.id_projeto as "id", p.nome as "nome",
                         (SELECT u.nome FROM participa l JOIN Usuario u ON u.id_usuario = l.id_usuario
                          WHERE l.id_projeto = p.id_projeto AND l.papel = :papelLider AND l.ativo = 1 AND ROWNUM = 1) as "lider",
@@ -104,10 +81,19 @@ export function rotasProjetos(app: Express) {
                 { usuarioId: usuario.id, papelLider: PAPEL_LIDER }
             );
 
-            const projetos = ((result.rows ?? []) as LinhaProjeto[]).map((linha) => ({
-                ...linha,
-                podeGerenciar: podeGerenciar(usuario, linha.meuPapel)
-            }));
+            // acrescenta em cada projeto se a pessoa pode adicionar/remover membros
+            const projetos: ProjetoResumo[] = [];
+
+            for (const linha of result.rows ?? []) {
+                projetos.push({
+                    id: linha.id,
+                    nome: linha.nome,
+                    lider: linha.lider,
+                    totalMembros: linha.totalMembros,
+                    meuPapel: linha.meuPapel,
+                    podeGerenciar: podeGerenciar(usuario, linha.meuPapel)
+                });
+            }
 
             return res.status(200).json(projetos);
         } catch (erro) {
@@ -119,9 +105,21 @@ export function rotasProjetos(app: Express) {
     });
 
     // cria um projeto: quem cria vira o Líder dele
-    app.post("/projetos", async (req: Request, res: Response) => {
+    app.post("/projetos", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para criar um projeto" });
+        }
+
+        // o Membro da Equipe não mexe na estrutura dos projetos (item 2.1.3 do escopo)
+        if (usuario.perfil !== "Administrador" && usuario.perfil !== "Líder de Projeto") {
+            return res.status(403).json({ mensagem: "Só o Administrador ou o Líder de Projeto pode criar projetos" });
+        }
+
         const { nome } = req.body ?? {};
 
+        // o nome é obrigatório e precisa ter de 3 a 100 caracteres
         if (!nome) {
             return res.status(400).json({ mensagem: "O nome do projeto é obrigatório", campo: "nome" });
         }
@@ -137,12 +135,6 @@ export function rotasProjetos(app: Express) {
         try {
             conn = await getConn();
 
-            const usuario = await buscarUsuarioLogado(conn, req);
-
-            if (!usuario) {
-                return res.status(401).json({ mensagem: "Faça login para criar um projeto" });
-            }
-
             // o nome não pode se repetir (sem diferenciar maiúsculas)
             const existente = await conn.execute(
                 `SELECT id_projeto FROM Projeto WHERE LOWER(nome) = :nome`,
@@ -154,15 +146,26 @@ export function rotasProjetos(app: Express) {
             }
 
             // projeto e vínculo do Líder entram juntos: se um falhar, nenhum fica
-            const insercao = await conn.execute(
-                `INSERT INTO Projeto (nome) VALUES (:nome) RETURNING id_projeto INTO :id`,
-                { nome: nomeLimpo, id: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER } }
+            await conn.execute(
+                `INSERT INTO Projeto (nome) VALUES (:nome)`,
+                { nome: nomeLimpo }
             );
-            const idProjeto = (insercao.outBinds as { id: number[] }).id[0];
+
+            // busca o id que o banco gerou (o nome é único, então acha só este projeto)
+            const busca = await conn.execute<ProjetoBanco>(
+                `SELECT id_projeto as "id", nome as "nome" FROM Projeto WHERE LOWER(nome) = :nome`,
+                { nome: nomeLimpo.toLowerCase() }
+            );
+            const projeto = busca.rows?.[0];
+
+            if (!projeto) {
+                await conn.rollback();
+                return res.status(500).json({ mensagem: "Erro ao criar o projeto" });
+            }
 
             await conn.execute(
                 `INSERT INTO participa (id_projeto, id_usuario, papel) VALUES (:projetoId, :usuarioId, :papel)`,
-                { projetoId: idProjeto, usuarioId: usuario.id, papel: PAPEL_LIDER }
+                { projetoId: projeto.id, usuarioId: usuario.id, papel: PAPEL_LIDER }
             );
 
             // se quem criou não é o Administrador, o Administrador entra no projeto como Membro
@@ -170,15 +173,16 @@ export function rotasProjetos(app: Express) {
                 await conn.execute(
                     `INSERT INTO participa (id_projeto, id_usuario, papel)
                      SELECT :projetoId, id_usuario, :papel FROM Usuario WHERE perfil = 'Administrador'`,
-                    { projetoId: idProjeto, papel: PAPEL_MEMBRO }
+                    { projetoId: projeto.id, papel: PAPEL_MEMBRO }
                 );
             }
 
+            // salva o projeto e os vínculos juntos
             await conn.commit();
 
             return res.status(201).json({
                 mensagem: "Projeto criado com sucesso",
-                projeto: { id: idProjeto, nome: nomeLimpo }
+                projeto: { id: projeto.id, nome: projeto.nome }
             });
         } catch (erro) {
             console.error(erro);
@@ -190,19 +194,46 @@ export function rotasProjetos(app: Express) {
     });
 
     // lista as pessoas do projeto
-    app.get("/projetos/:id/membros", async (req: Request, res: Response) => {
+    app.get("/projetos/:id/membros", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        const idProjeto = Number(req.params.id);
+
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para continuar" });
+        }
+
+        // o id do projeto vem na URL e precisa ser um número
+        if (!idProjeto) {
+            return res.status(400).json({ mensagem: "Projeto inválido" });
+        }
+
         let conn;
 
         try {
             conn = await getConn();
 
-            const contexto = await carregarProjeto(conn, req);
+            // busca o projeto no banco
+            const resultProjeto = await conn.execute<ProjetoBanco>(
+                `SELECT id_projeto as "id", nome as "nome" FROM Projeto WHERE id_projeto = :id`,
+                { id: idProjeto }
+            );
+            const projeto = resultProjeto.rows?.[0];
 
-            if ("status" in contexto) {
-                return res.status(contexto.status).json({ mensagem: contexto.mensagem });
+            if (!projeto) {
+                return res.status(404).json({ mensagem: "Projeto não encontrado" });
             }
 
-            if (contexto.usuario.perfil !== "Administrador" && !contexto.papel) {
+            // descobre se quem pede participa do projeto e com qual papel
+            const resultVinculo = await conn.execute<VinculoBanco>(
+                `SELECT papel as "papel", ativo as "ativo" FROM participa
+                 WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
+                { projetoId: projeto.id, usuarioId: usuario.id }
+            );
+            const vinculo = resultVinculo.rows?.[0];
+            const papel = vinculo ? vinculo.papel : null;
+
+            // só vê as pessoas quem participa do projeto (ou o Administrador)
+            if (usuario.perfil !== "Administrador" && !papel) {
                 return res.status(403).json({ mensagem: "Você não participa deste projeto" });
             }
 
@@ -212,12 +243,12 @@ export function rotasProjetos(app: Express) {
                  FROM participa v JOIN Usuario u ON u.id_usuario = v.id_usuario
                  WHERE v.id_projeto = :projetoId AND v.ativo = 1
                  ORDER BY v.papel, u.nome`,
-                { projetoId: contexto.projeto.id }
+                { projetoId: projeto.id }
             );
 
             return res.status(200).json({
-                projeto: contexto.projeto,
-                podeGerenciar: podeGerenciar(contexto.usuario, contexto.papel),
+                projeto: projeto,
+                podeGerenciar: podeGerenciar(usuario, papel),
                 membros: result.rows ?? []
             });
         } catch (erro) {
@@ -229,29 +260,56 @@ export function rotasProjetos(app: Express) {
     });
 
     // lista quem ainda pode ser adicionado ao projeto (só nome e e-mail)
-    app.get("/projetos/:id/candidatos", async (req: Request, res: Response) => {
+    app.get("/projetos/:id/candidatos", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        const idProjeto = Number(req.params.id);
+
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para continuar" });
+        }
+
+        // o id do projeto vem na URL e precisa ser um número
+        if (!idProjeto) {
+            return res.status(400).json({ mensagem: "Projeto inválido" });
+        }
+
         let conn;
 
         try {
             conn = await getConn();
 
-            const contexto = await carregarProjeto(conn, req);
+            // busca o projeto no banco
+            const resultProjeto = await conn.execute<ProjetoBanco>(
+                `SELECT id_projeto as "id", nome as "nome" FROM Projeto WHERE id_projeto = :id`,
+                { id: idProjeto }
+            );
+            const projeto = resultProjeto.rows?.[0];
 
-            if ("status" in contexto) {
-                return res.status(contexto.status).json({ mensagem: contexto.mensagem });
+            if (!projeto) {
+                return res.status(404).json({ mensagem: "Projeto não encontrado" });
             }
 
-            if (!podeGerenciar(contexto.usuario, contexto.papel)) {
+            // descobre se quem pede participa do projeto e com qual papel
+            const resultVinculo = await conn.execute<VinculoBanco>(
+                `SELECT papel as "papel", ativo as "ativo" FROM participa
+                 WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
+                { projetoId: projeto.id, usuarioId: usuario.id }
+            );
+            const vinculo = resultVinculo.rows?.[0];
+            const papel = vinculo ? vinculo.papel : null;
+
+            if (!podeGerenciar(usuario, papel)) {
                 return res.status(403).json({ mensagem: "Só o Administrador ou o líder do projeto pode adicionar pessoas" });
             }
 
+            // usuários que ainda não estão ativos neste projeto
             const result = await conn.execute(
                 `SELECT u.id_usuario as "id", u.nome as "nome", u.email as "email"
                  FROM Usuario u
                  WHERE NOT EXISTS (SELECT 1 FROM participa v
                                    WHERE v.id_projeto = :projetoId AND v.id_usuario = u.id_usuario AND v.ativo = 1)
                  ORDER BY u.nome`,
-                { projetoId: contexto.projeto.id }
+                { projetoId: projeto.id }
             );
 
             return res.status(200).json(result.rows ?? []);
@@ -264,19 +322,38 @@ export function rotasProjetos(app: Express) {
     });
 
     // o líder (ou o Administrador) adiciona uma ou várias pessoas ao projeto como Membro
-    app.post("/projetos/:id/membros", async (req: Request, res: Response) => {
+    app.post("/projetos/:id/membros", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        const idProjeto = Number(req.params.id);
         const { usuariosIds } = req.body ?? {};
+
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para continuar" });
+        }
+
+        // o id do projeto vem na URL e precisa ser um número
+        if (!idProjeto) {
+            return res.status(400).json({ mensagem: "Projeto inválido" });
+        }
 
         // precisa ser uma lista com pelo menos uma pessoa
         if (!Array.isArray(usuariosIds) || usuariosIds.length === 0) {
             return res.status(400).json({ mensagem: "Marque pelo menos uma pessoa para adicionar", campo: "usuariosIds" });
         }
 
-        // só números inteiros, sem repetir
-        const ids: number[] = Array.from(new Set(usuariosIds.map(Number)));
+        // só números, sem repetir a mesma pessoa
+        const ids: number[] = [];
 
-        if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
-            return res.status(400).json({ mensagem: "Lista de pessoas inválida", campo: "usuariosIds" });
+        for (const valor of usuariosIds) {
+            const id = Number(valor);
+
+            if (!id || id < 0) {
+                return res.status(400).json({ mensagem: "Lista de pessoas inválida", campo: "usuariosIds" });
+            }
+
+            if (!ids.includes(id)) {
+                ids.push(id);
+            }
         }
 
         let conn;
@@ -284,13 +361,27 @@ export function rotasProjetos(app: Express) {
         try {
             conn = await getConn();
 
-            const contexto = await carregarProjeto(conn, req);
+            // busca o projeto no banco
+            const resultProjeto = await conn.execute<ProjetoBanco>(
+                `SELECT id_projeto as "id", nome as "nome" FROM Projeto WHERE id_projeto = :id`,
+                { id: idProjeto }
+            );
+            const projeto = resultProjeto.rows?.[0];
 
-            if ("status" in contexto) {
-                return res.status(contexto.status).json({ mensagem: contexto.mensagem });
+            if (!projeto) {
+                return res.status(404).json({ mensagem: "Projeto não encontrado" });
             }
 
-            if (!podeGerenciar(contexto.usuario, contexto.papel)) {
+            // descobre se quem pede participa do projeto e com qual papel
+            const resultVinculo = await conn.execute<VinculoBanco>(
+                `SELECT papel as "papel", ativo as "ativo" FROM participa
+                 WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
+                { projetoId: projeto.id, usuarioId: usuario.id }
+            );
+            const vinculo = resultVinculo.rows?.[0];
+            const papel = vinculo ? vinculo.papel : null;
+
+            if (!podeGerenciar(usuario, papel)) {
                 return res.status(403).json({ mensagem: "Só o Administrador ou o líder do projeto pode adicionar pessoas" });
             }
 
@@ -299,17 +390,18 @@ export function rotasProjetos(app: Express) {
             const paraInserir: number[] = [];
 
             for (const idUsuario of ids) {
-                const usuario = await conn.execute(`SELECT id_usuario FROM Usuario WHERE id_usuario = :id`, { id: idUsuario });
+                // a pessoa precisa existir no banco
+                const pessoa = await conn.execute(`SELECT id_usuario FROM Usuario WHERE id_usuario = :id`, { id: idUsuario });
 
-                if (!usuario.rows || usuario.rows.length === 0) {
+                if (!pessoa.rows || pessoa.rows.length === 0) {
                     return res.status(404).json({ mensagem: "Uma das pessoas escolhidas não foi encontrada", campo: "usuariosIds" });
                 }
 
-                const vinculo = await conn.execute(
-                    `SELECT ativo as "ativo" FROM participa WHERE id_projeto = :projetoId AND id_usuario = :usuarioId`,
-                    { projetoId: contexto.projeto.id, usuarioId: idUsuario }
+                const resultExistente = await conn.execute<VinculoBanco>(
+                    `SELECT papel as "papel", ativo as "ativo" FROM participa WHERE id_projeto = :projetoId AND id_usuario = :usuarioId`,
+                    { projetoId: projeto.id, usuarioId: idUsuario }
                 );
-                const existente = vinculo.rows?.[0] as { ativo: number } | undefined;
+                const existente = resultExistente.rows?.[0];
 
                 if (existente && existente.ativo === 1) {
                     return res.status(409).json({ mensagem: "Uma das pessoas escolhidas já participa do projeto", campo: "usuariosIds" });
@@ -323,20 +415,23 @@ export function rotasProjetos(app: Express) {
                 }
             }
 
+            // quem já participou volta a ficar ativo
             for (const idUsuario of paraReativar) {
                 await conn.execute(
                     `UPDATE participa SET ativo = 1 WHERE id_projeto = :projetoId AND id_usuario = :usuarioId`,
-                    { projetoId: contexto.projeto.id, usuarioId: idUsuario }
+                    { projetoId: projeto.id, usuarioId: idUsuario }
                 );
             }
 
+            // quem nunca participou entra como Membro
             for (const idUsuario of paraInserir) {
                 await conn.execute(
                     `INSERT INTO participa (id_projeto, id_usuario, papel) VALUES (:projetoId, :usuarioId, :papel)`,
-                    { projetoId: contexto.projeto.id, usuarioId: idUsuario, papel: PAPEL_MEMBRO }
+                    { projetoId: projeto.id, usuarioId: idUsuario, papel: PAPEL_MEMBRO }
                 );
             }
 
+            // salva todas as pessoas juntas
             await conn.commit();
 
             const mensagem = ids.length === 1 ? "Pessoa adicionada ao projeto" : `${ids.length} pessoas adicionadas ao projeto`;
@@ -351,31 +446,61 @@ export function rotasProjetos(app: Express) {
         }
     });
 
-    // tira uma pessoa do projeto sem apagar o registro (ativo passa para 0)
-    app.patch("/projetos/:id/membros/:usuarioId/remover", async (req: Request, res: Response) => {
+    // tira uma pessoa do projeto sem apagar o registro (ativo passa para 0, como o inativar da aula)
+    app.delete("/projetos/:id/membros/:usuarioId", exigirLogin, async (req: Request, res: Response) => {
+        const usuario = req.session.usuario;
+        const idProjeto = Number(req.params.id);
         const idUsuario = Number(req.params.usuarioId);
+
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para continuar" });
+        }
+
+        // os ids vêm na URL e precisam ser números
+        if (!idProjeto) {
+            return res.status(400).json({ mensagem: "Projeto inválido" });
+        }
+
+        if (!idUsuario) {
+            return res.status(400).json({ mensagem: "Pessoa inválida" });
+        }
 
         let conn;
 
         try {
             conn = await getConn();
 
-            const contexto = await carregarProjeto(conn, req);
+            // busca o projeto no banco
+            const resultProjeto = await conn.execute<ProjetoBanco>(
+                `SELECT id_projeto as "id", nome as "nome" FROM Projeto WHERE id_projeto = :id`,
+                { id: idProjeto }
+            );
+            const projeto = resultProjeto.rows?.[0];
 
-            if ("status" in contexto) {
-                return res.status(contexto.status).json({ mensagem: contexto.mensagem });
+            if (!projeto) {
+                return res.status(404).json({ mensagem: "Projeto não encontrado" });
             }
 
-            if (!podeGerenciar(contexto.usuario, contexto.papel)) {
+            // descobre se quem pede participa do projeto e com qual papel
+            const resultVinculo = await conn.execute<VinculoBanco>(
+                `SELECT papel as "papel", ativo as "ativo" FROM participa
+                 WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
+                { projetoId: projeto.id, usuarioId: usuario.id }
+            );
+            const vinculo = resultVinculo.rows?.[0];
+            const papel = vinculo ? vinculo.papel : null;
+
+            if (!podeGerenciar(usuario, papel)) {
                 return res.status(403).json({ mensagem: "Só o Administrador ou o líder do projeto pode remover pessoas" });
             }
 
-            const vinculo = await conn.execute(
-                `SELECT papel as "papel" FROM participa
+            // a pessoa precisa estar ativa no projeto para ser removida
+            const resultExistente = await conn.execute<VinculoBanco>(
+                `SELECT papel as "papel", ativo as "ativo" FROM participa
                  WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
-                { projetoId: contexto.projeto.id, usuarioId: idUsuario }
+                { projetoId: projeto.id, usuarioId: idUsuario }
             );
-            const existente = vinculo.rows?.[0] as { papel: string } | undefined;
+            const existente = resultExistente.rows?.[0];
 
             if (!existente) {
                 return res.status(404).json({ mensagem: "Essa pessoa não participa do projeto" });
@@ -386,19 +511,20 @@ export function rotasProjetos(app: Express) {
             }
 
             // o Administrador nunca pode ser removido de um projeto
-            const alvo = await conn.execute(
-                `SELECT perfil as "perfil" FROM Usuario WHERE id_usuario = :id`,
+            const alvo = await conn.execute<UsuarioBanco>(
+                `SELECT id_usuario as "id", perfil as "perfil" FROM Usuario WHERE id_usuario = :id`,
                 { id: idUsuario }
             );
-            const usuarioAlvo = alvo.rows?.[0] as { perfil: string } | undefined;
+            const usuarioAlvo = alvo.rows?.[0];
 
             if (usuarioAlvo && usuarioAlvo.perfil === "Administrador") {
                 return res.status(400).json({ mensagem: "O Administrador não pode ser removido do projeto" });
             }
 
+            // não apaga o registro: só marca como inativo
             await conn.execute(
                 `UPDATE participa SET ativo = 0 WHERE id_projeto = :projetoId AND id_usuario = :usuarioId`,
-                { projetoId: contexto.projeto.id, usuarioId: idUsuario },
+                { projetoId: projeto.id, usuarioId: idUsuario },
                 { autoCommit: true }
             );
 

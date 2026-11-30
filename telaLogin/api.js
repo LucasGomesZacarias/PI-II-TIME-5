@@ -11,8 +11,10 @@
   POST /usuarios   -> cadastra um novo usuário (entra como Membro da Equipe)
 */
 
+// endereço do servidor
 const API_BASE_URL = "http://localhost:3000";
 
+// lê o JSON da resposta e gera erro com a mensagem da API quando não deu certo
 async function tratarRespostaApi(resposta) {
   const dados = await resposta.json();
 
@@ -28,6 +30,7 @@ async function tratarRespostaApi(resposta) {
   return dados;
 }
 
+// envia um POST com os dados em JSON para a rota informada
 async function enviarJsonApi(caminho, corpo) {
   let resposta;
 
@@ -47,10 +50,12 @@ async function enviarJsonApi(caminho, corpo) {
   return await tratarRespostaApi(resposta);
 }
 
+// POST /login: confere e-mail e senha
 async function loginApi(email, senha) {
   return await enviarJsonApi("/login", { email, senha });
 }
 
+// POST /usuarios: cadastra um novo usuário
 async function cadastrarUsuarioApi(usuario) {
   return await enviarJsonApi("/usuarios", usuario);
 }

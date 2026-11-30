@@ -20,6 +20,7 @@ function escaparHtml(texto) {
   return String(texto).replace(/[&<>"']/g, (caractere) => trocas[caractere]);
 }
 
+// busca os projetos na API e mostra os cartões na tela
 async function carregarProjetos() {
   try {
     exibirMensagem("info", "Carregando projetos...");
@@ -38,6 +39,7 @@ async function carregarProjetos() {
   }
 }
 
+// monta um cartão para cada projeto (nome, líder, total de pessoas e meu papel)
 function renderizarProjetos(projetos) {
   const lista = document.getElementById("listaProjetos");
 
@@ -64,6 +66,7 @@ function renderizarProjetos(projetos) {
   });
 }
 
+// etiqueta que mostra se a pessoa é líder ou membro do projeto
 function criarBadgePapel(papel) {
   if (papel === "Líder") {
     return `<span class="badge badge-lider">Você é líder</span>`;
@@ -76,6 +79,7 @@ function criarBadgePapel(papel) {
   return "";
 }
 
+// valida o nome e cria o projeto pelo modal "Novo projeto"
 async function criarProjeto(evento) {
   evento.preventDefault();
 
@@ -102,6 +106,7 @@ async function criarProjeto(evento) {
   try {
     await criarProjetoApi(nome);
 
+    // deu certo: limpa o campo, fecha o modal e recarrega a lista
     campoNome.value = "";
     bootstrap.Modal.getInstance(document.getElementById("modalNovoProjeto")).hide();
 
@@ -119,6 +124,7 @@ async function criarProjeto(evento) {
   }
 }
 
+// abre o modal com as pessoas do projeto clicado
 async function abrirModalMembros(idProjeto) {
   try {
     projetoAberto = idProjeto;
@@ -151,6 +157,7 @@ async function atualizarModalMembros(idProjeto) {
   }
 }
 
+// monta a tabela de pessoas; o botão Remover só aparece para quem pode gerenciar
 function renderizarMembros(membros, podeGerenciar) {
   const tabela = document.getElementById("tabelaMembros");
 
@@ -214,7 +221,9 @@ function marcarTodosCandidatos(marcado) {
   });
 }
 
+// envia para a API as pessoas marcadas e atualiza o modal
 async function adicionarMembros() {
+  // pega só as caixas marcadas
   const marcados = document.querySelectorAll(".caixa-candidato:checked");
 
   if (marcados.length === 0) {
@@ -236,6 +245,7 @@ async function adicionarMembros() {
   }
 }
 
+// confirma e tira a pessoa do projeto
 async function removerMembro(usuarioId) {
   if (!confirm("Deseja remover esta pessoa do projeto?")) {
     return;
@@ -253,6 +263,7 @@ async function removerMembro(usuarioId) {
   }
 }
 
+// mostra o aviso da página (tipo: success, info, warning ou danger do Bootstrap)
 function exibirMensagem(tipo, mensagem) {
   const areaMensagem = document.getElementById("areaMensagem");
 
@@ -260,6 +271,7 @@ function exibirMensagem(tipo, mensagem) {
   areaMensagem.innerText = mensagem;
 }
 
+// mostra o aviso dentro do modal de pessoas (mensagem vazia esconde o aviso)
 function exibirMensagemMembros(tipo, mensagem) {
   const area = document.getElementById("areaMensagemMembros");
 
@@ -273,6 +285,7 @@ function exibirMensagemMembros(tipo, mensagem) {
   area.innerText = mensagem;
 }
 
+// carrega os projetos assim que a página abre
 window.addEventListener("DOMContentLoaded", () => {
   carregarProjetos();
 });

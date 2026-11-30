@@ -1,3 +1,5 @@
+// Autor: Lucas Gomes Zacarias - RA 26003288
+// Servidor principal: liga o Express, a sessão, as rotas e o banco Oracle.
 import express, { Request, Response } from "express";
 import "dotenv/config";
 import { initPool } from "./db";
