@@ -1,4 +1,4 @@
-// Autor: Augusto Henrique Marçura. Edição e histórico no servidor da equipe.
+// Autor: Augusto Henrique Marçura.
 import { Express } from "express";
 import { Connection } from "oracledb";
 import { getConn } from "../db";
@@ -124,6 +124,7 @@ export function rotasEdicaoReal(app: Express) {
             const usuario = await buscarUsuarioLogado(conn, req);
             if (!usuario) return res.status(401).json({ mensagem: "Faça login para alterar o status." });
             if (!ehPerfilValido(usuario.perfil)) return res.status(403).json({ mensagem: "Perfil inválido." });
+            // Bloqueia a linha da demanda enquanto o servidor valida e grava a mudança de status.
             const resultado = await conn.execute(
                 `SELECT idprojeto AS "projetoId", idusuario AS "responsavelId", status AS "status"
                  FROM demanda WHERE id_demanda = :id FOR UPDATE`, { id }
@@ -266,6 +267,7 @@ export function rotasEdicaoReal(app: Express) {
             if (atualizacao.rowsAffected !== 1) {
                 return res.status(409).json({ mensagem: mensagemConflito });
             }
+            // A edição e o histórico são confirmados juntos. Se a gravação falhar, o rollback desfaz os dois.
             for (const alteracao of preparado.historico) {
                 await conn.execute(
                     `INSERT INTO historico_demanda (idusuario, iddemanda, tipo_alteracao, valor_anterior, valor_novo)

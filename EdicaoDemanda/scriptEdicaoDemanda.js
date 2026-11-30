@@ -248,6 +248,7 @@ formulario.addEventListener("submit", async function (event) {
         const dados = {
             titulo: titulo, tipo: tipo, prioridade: prioridade, responsavelId: responsavelId,
             projetoId: projetoId, prazo: prazo || null, status: status, descricao: descricao,
+            // Envia a versão carregada na abertura do formulário para detectar uma edição feita depois.
             versaoEdicao: demanda.versaoEdicao
         };
         const botao = formulario.querySelector('button[type="submit"]');

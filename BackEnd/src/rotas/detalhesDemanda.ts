@@ -218,6 +218,7 @@ export function rotasDetalhesDemanda(app: Express) {
             }
         }
 
+        // A demanda vem do ID na URL e o autor vem da sessão do usuário.
         await conn.execute(
             `INSERT INTO comentario (iddemanda, idusuario, texto)
              VALUES (:demandaId, :usuarioId, :texto)`,

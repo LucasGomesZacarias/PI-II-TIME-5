@@ -97,6 +97,7 @@ async function iniciar() {
         try {
             await enviarComentario(id, texto);
             campoComentario.value = "";
+            // Se a lista não atualizar, a mensagem informa que o comentário já foi salvo.
             try {
                 const atualizados = await consultarApi(`/demandas/${encodeURIComponent(id)}/comentarios`);
                 mostrarComentario(atualizados);
