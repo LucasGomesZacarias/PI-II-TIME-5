@@ -215,38 +215,51 @@ section p {
 }
 
 #formulario-comentario {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    margin-top: 20px;
+    display: grid;
+    margin-top: 24px;
+}
+
+#formulario-comentario label {
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 #texto-comentario {
-    box-sizing: border-box;
     width: 100%;
-    min-height: 100px;
-    padding: 12px;
-    border: 1px solid #454255;
-    border-radius: 6px;
-    background-color: #1e1d29;
+    min-height: 112px;
+    padding: 12px 14px;
+    border: 1px solid #595567;
+    border-radius: 8px;
+    background-color: #111018;
     color: #edecf3;
     font: inherit;
+    line-height: 1.5;
     resize: vertical;
 }
 
 #texto-comentario:focus-visible {
-    outline: 2px solid #8566ff;
+    outline: 2px solid #a48cff;
     outline-offset: 2px;
 }
 
 #texto-comentario:disabled {
-    opacity: 0.65;
+    opacity: 0.6;
+    resize: none;
+}
+
+#erro-comentario {
+    color: #ff929e;
+    font-size: 14px;
 }
 
 #erro-comentario:not(:empty) {
-    color: #edecf3;
-    margin: 0;
+    margin-top: 8px;
+}
+
+#formulario-comentario .botao {
+    justify-self: end;
+    margin-top: 12px;
 }
 
 .comentario {
