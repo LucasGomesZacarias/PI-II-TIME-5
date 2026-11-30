@@ -249,8 +249,16 @@ section p {
 }
 
 #erro-comentario {
-    color: #ff929e;
+    color: #c3bfd0;
     font-size: 14px;
+}
+
+#erro-comentario[data-tipo="erro"] {
+    color: #ff929e;
+}
+
+#erro-comentario[data-tipo="sucesso"] {
+    color: #74e5ac;
 }
 
 #erro-comentario:not(:empty) {

@@ -70,14 +70,18 @@ async function iniciar() {
     const botaoComentario = formularioComentario.querySelector("button");
     const campoComentario = elemento("#texto-comentario");
     const mensagemComentario = elemento("#erro-comentario");
+    function informarComentario(texto, tipo = "info") {
+        mensagemComentario.dataset.tipo = tipo;
+        mensagemComentario.textContent = texto;
+    }
     const usuario = await usuarioDaSessao();
     botaoComentario.disabled = true;
     campoComentario.disabled = true;
     elemento("#botao-editar").disabled = true;
     if (usuario) {
-        mensagemComentario.textContent = "Carregando comentários...";
+        informarComentario("Carregando comentários...");
     } else {
-        mensagemComentario.textContent = "Faça login para comentar.";
+        informarComentario("Faça login para comentar.");
     }
 
     formularioComentario.addEventListener("submit", async function (evento) {
@@ -85,7 +89,7 @@ async function iniciar() {
         if (!usuario) return;
         const texto = campoComentario.value.trim();
         if (!texto) {
-            mensagemComentario.textContent = "Escreva um comentário antes de enviar.";
+            informarComentario("Escreva um comentário antes de enviar.", "erro");
             campoComentario.focus();
             return;
         }
@@ -96,12 +100,12 @@ async function iniciar() {
             try {
                 const atualizados = await consultarApi(`/demandas/${encodeURIComponent(id)}/comentarios`);
                 mostrarComentario(atualizados);
-                mensagemComentario.textContent = "Comentário enviado.";
+                informarComentario("Comentário enviado.", "sucesso");
             } catch {
-                mensagemComentario.textContent = "Comentário enviado, mas não foi possível atualizar a lista. Atualize a página.";
+                informarComentario("Comentário enviado, mas não foi possível atualizar a lista. Atualize a página.");
             }
         } catch (erro) {
-            mensagemComentario.textContent = erro instanceof Error ? erro.message : "Não foi possível enviar o comentário.";
+            informarComentario(erro instanceof Error ? erro.message : "Não foi possível enviar o comentário.", "erro");
         } finally {
             botaoComentario.disabled = false;
         }
@@ -130,7 +134,9 @@ async function iniciar() {
         elemento("#responsavel-demanda").textContent = demanda.responsavelNome || demanda.responsavel || "Não atribuído";
         elemento("#criacao-demanda").textContent = data(demanda.dataCriacao);
         elemento("#atualizacao-demanda").textContent = data(demanda.dataAtualizacao);
-        elemento("#prazo-demanda").textContent = data(demanda.prazo);
+        elemento("#prazo-demanda").textContent = demanda.prazo
+            ? demanda.prazo.split("-").reverse().join("/")
+            : "Não definido";
         elemento("#detalhes").hidden = false;
         elemento("#secao-comentarios").hidden = false;
         if (usuario && usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id) {
@@ -163,9 +169,9 @@ async function iniciar() {
                 mostrarComentario(comentarios);
                 campoComentario.disabled = false;
                 botaoComentario.disabled = false;
-                mensagemComentario.textContent = "";
+                informarComentario("");
             } catch (erro) {
-                mensagemComentario.textContent = erro instanceof Error ? erro.message : "Não foi possível carregar os comentários.";
+                informarComentario(erro instanceof Error ? erro.message : "Não foi possível carregar os comentários.", "erro");
             }
         }
         if (usuario) {

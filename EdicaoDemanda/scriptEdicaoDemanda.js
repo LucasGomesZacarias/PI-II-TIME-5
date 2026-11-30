@@ -91,7 +91,7 @@ async function carregarDemanda() {
         }
         campoStatus.value = demanda.status;
         campoDescricao.value = demanda.descricao;
-        campoPrazo.value = demanda.prazo ? demanda.prazo.slice(0, 10) : "";
+        campoPrazo.value = demanda.prazo || "";
         formulario.hidden = false;
     } catch (erro) {
         aviso.textContent = erro.message || "Não foi possível carregar a demanda.";
@@ -209,7 +209,7 @@ formulario.addEventListener("submit", async function (event) {
         hoje.setHours(0, 0, 0, 0);
         const dataPrazo = new Date(prazo + "T00:00:00");
 
-        const prazoAtual = demanda && demanda.prazo ? demanda.prazo.slice(0, 10) : "";
+        const prazoAtual = demanda?.prazo || "";
         if (dataPrazo < hoje && prazo !== prazoAtual) {
             mostrarErro(campoPrazo, erroPrazo, "O prazo não pode ser uma data passada.");
             formValido = false;
@@ -266,7 +266,8 @@ formulario.addEventListener("submit", async function (event) {
         }
         const dados = {
             titulo: titulo, tipo: tipo, prioridade: prioridade, responsavelId: responsavelId,
-            projetoId: projetoId, prazo: prazo || null, status: status, descricao: descricao
+            projetoId: projetoId, prazo: prazo || null, status: status, descricao: descricao,
+            versaoEdicao: demanda.versaoEdicao
         };
         const botao = formulario.querySelector('button[type="submit"]');
         botao.disabled = true;

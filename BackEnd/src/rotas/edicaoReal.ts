@@ -68,11 +68,11 @@ export async function prepararEdicao(atual: DemandaEditavel, entrada: DemandaEdi
             throw new ErroEdicao(400, "Responsável não encontrado.");
         }
     }
-    if (entrada.prazo !== null) {
+    if (entrada.prazo !== null && entrada.prazo !== atual.prazo) {
         if (typeof entrada.prazo !== "string" || !dataValida(entrada.prazo)) {
             throw new ErroEdicao(400, "Prazo inválido.");
         }
-        // Consulte também quando o prazo não mudou; a API externa deve falhar de forma explícita.
+        // Um prazo já salvo não depende de nova consulta para editar os demais campos.
         let feriado: string | null;
         try {
             feriado = await deps.feriadoNacional(entrada.prazo);
@@ -200,6 +200,7 @@ export function rotasEdicaoReal(app: Express) {
 
     app.put("/demandas/:id", async function (req, res) {
         const id = Number(req.params.id);
+        const mensagemConflito = "A demanda foi alterada desde que você abriu a edição. Recarregue a página e confira os dados antes de salvar novamente.";
         if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({ mensagem: "ID inválido." });
         }
@@ -213,14 +214,22 @@ export function rotasEdicaoReal(app: Express) {
             }
             const resultado = await conn.execute(
                 `SELECT titulo AS "titulo", descricao AS "descricao", tipo AS "tipo", prioridade AS "prioridade",
-                        idprojeto AS "projetoId", idusuario AS "responsavelId", TO_CHAR(prazo, 'YYYY-MM-DD') AS "prazo", status AS "status"
-                 FROM demanda WHERE id_demanda = :id FOR UPDATE`, { id }
+                        idprojeto AS "projetoId", idusuario AS "responsavelId", TO_CHAR(prazo, 'YYYY-MM-DD') AS "prazo",
+                        status AS "status", TO_CHAR(data_atualizacao, 'YYYYMMDDHH24MISSFF9') AS "versaoEdicao"
+                 FROM demanda WHERE id_demanda = :id`, { id }
             );
             if (!resultado.rows || resultado.rows.length === 0) return res.status(404).json({ mensagem: "Demanda não encontrada." });
-            const atual = resultado.rows[0] as DemandaEditavel;
+            const atual = resultado.rows[0] as DemandaEditavel & { versaoEdicao: string };
             const vinculado = usuario.perfil === "Administrador" || await participa(conn, atual.projetoId, usuario.id);
             if (!vinculado) return res.status(403).json({ mensagem: "Você não participa deste projeto." });
-            const entrada = req.body as DemandaEditavel;
+            const entrada = req.body as (DemandaEditavel & { versaoEdicao?: unknown }) | undefined;
+            if (!entrada || typeof entrada.versaoEdicao !== "string" || !entrada.versaoEdicao) {
+                return res.status(400).json({ mensagem: "Recarregue a página para obter a versão atual da demanda." });
+            }
+            const versaoEdicao = entrada.versaoEdicao;
+            if (versaoEdicao !== atual.versaoEdicao) {
+                return res.status(409).json({ mensagem: mensagemConflito });
+            }
             const preparado = await prepararEdicao(atual, entrada, usuario.id, {
                 projetoExiste: async function (projetoId) {
                     const r = await conn!.execute('SELECT id_projeto FROM projeto WHERE id_projeto = :id', { id: projetoId });
@@ -250,13 +259,18 @@ export function rotasEdicaoReal(app: Express) {
             }
             if (preparado.historico.length === 0) return res.status(200).json({ mensagem: "Nenhum dado foi alterado.", alterada: false });
             const d = preparado.demanda;
-            await conn.execute(
+            // Confere a versão também na gravação, pois outra edição pode ter sido salva após a leitura.
+            const atualizacao = await conn.execute(
                 `UPDATE demanda SET titulo = :titulo, descricao = :descricao, tipo = :tipo, prioridade = :prioridade,
                  idprojeto = :projetoId, idusuario = :responsavelId, prazo = TO_DATE(:prazo, 'YYYY-MM-DD'),
-                 status = :status, data_atualizacao = SYSTIMESTAMP WHERE id_demanda = :id`,
+                 status = :status, data_atualizacao = SYSTIMESTAMP
+                 WHERE id_demanda = :id AND TO_CHAR(data_atualizacao, 'YYYYMMDDHH24MISSFF9') = :versaoEdicao`,
                 { titulo: d.titulo, descricao: d.descricao, tipo: d.tipo, prioridade: d.prioridade,
-                  projetoId: d.projetoId, responsavelId: d.responsavelId, prazo: d.prazo, status: d.status, id: id }
+                  projetoId: d.projetoId, responsavelId: d.responsavelId, prazo: d.prazo, status: d.status, id: id, versaoEdicao }
             );
+            if (atualizacao.rowsAffected !== 1) {
+                return res.status(409).json({ mensagem: mensagemConflito });
+            }
             for (const alteracao of preparado.historico) {
                 await conn.execute(
                     `INSERT INTO historico_demanda (idusuario, iddemanda, tipo_alteracao, valor_anterior, valor_novo)
