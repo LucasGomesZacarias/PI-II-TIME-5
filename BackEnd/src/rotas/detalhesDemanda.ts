@@ -1,7 +1,7 @@
 // Autor: Augusto Henrique Marçura
 
 import { Express } from "express";
-import { rotasEdicaoReal } from "./edicaoReal";
+import { rotasEdicaoReal } from "./edicaoDemanda";
 import { getConn } from "../db";
 import { buscarUsuarioLogado } from "../autenticacao";
 import { ehPerfilValido, podeFazer } from "../permissoes";
