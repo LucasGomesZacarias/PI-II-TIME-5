@@ -25,8 +25,8 @@ Cada integrante foi responsável pelo desenvolvimento completo (frontend, regras
 * **Autenticação e Sessão Segura:** Login com e-mail e senha criptografada (`bcryptjs`), gerenciamento de sessão no servidor (`express-session` com cookie `httpOnly`) e proteção de rotas da API e das páginas internas.
 * **Controle de Acesso por Perfil :**
   * **Administrador:** Visualiza todos os projetos, usuários e demandas; cria e edita demandas; executa qualquer transição válida de status; cancela demandas e gerencia equipes de projetos.
-  * **Líder de Projeto:** Visualiza projetos aos quais está vinculado e suas respectivas demandas; cria projetos e gerencia membros; cria e edita demandas dos seus projetos; atribui responsáveis participantes e realiza todas as transições de status e cancelamentos.
-  * **Membro da Equipe:** Visualiza projetos vinculados e demandas do projeto ou atribuídas a ele; registra comentários; consulta o histórico e avança o status de suas demandas apenas de `Aberta` para `Em andamento` e de `Em andamento` para `Em revisão`.
+  * **Líder de Projeto:** Quem cria um projeto vira líder **daquele projeto**. Nele, gerencia membros, cria e edita demandas, atribui responsáveis participantes e realiza todas as transições de status e cancelamentos. Nos demais projetos, tem as permissões de membro.
+  * **Membro da Equipe:** Pode criar projetos (passando a ser líder deles); visualiza projetos vinculados e demandas do projeto ou atribuídas a ele; registra comentários; consulta o histórico e avança o status de suas demandas apenas de `Aberta` para `Em andamento` e de `Em andamento` para `Em revisão`.
 * **Ciclo de Vida Controlado e Cancelamento Lógico:**
   * Fluxo obrigatório: `Aberta` → `Em andamento` → `Em revisão` → `Concluída` (com possibilidade de retorno `Em revisão` → `Em andamento`).
   * Cancelamento lógico (`Cancelada`) permitido antes da conclusão, sem exclusão física de registros no banco de dados.
@@ -174,8 +174,8 @@ O mesmo servidor entrega a API e as telas, então não é necessário usar o Liv
 | Perfil | Nome | E-mail | Senha | O que pode fazer |
 | :--- | :--- | :--- | :--- | :--- |
 | **Administrador** | Ana Administradora | `admin@nexo.com` | `Admin@123` | Ver todos os projetos e demandas, criar, editar e cancelar demandas e gerenciar equipes de projetos. |
-| **Líder de Projeto** | Lucas Lider | `lider@nexo.com` | `Lider@123` | Criar projetos, gerenciar membros e criar, editar e cancelar demandas dos seus projetos. |
-| **Membro da Equipe** | Maria Membro | `membro@nexo.com` | `Membro@123` | Ver demandas, comentar, consultar o histórico e avançar o status das demandas atribuídas a ele. |
+| **Líder de Projeto** | Lucas Lider | `lider@nexo.com` | `Lider@123` | Criar projetos e, nos projetos em que é líder, gerenciar membros e criar, editar e cancelar demandas. |
+| **Membro da Equipe** | Maria Membro | `membro@nexo.com` | `Membro@123` | Criar projetos, ver demandas, comentar, consultar o histórico e avançar o status das demandas atribuídas a ele. |
 
 ### Dados Pré-Cadastrados no Banco
 

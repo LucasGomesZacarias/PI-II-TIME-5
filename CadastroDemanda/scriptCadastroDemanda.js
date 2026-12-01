@@ -112,9 +112,9 @@ async function chamarApi(url, opcoes) {
     return await tratarRespostaApi(resposta);
 }
 
-// GET /projetos
+// GET /projetos?lider=sim (só os projetos em que a pessoa pode criar demanda)
 async function listarProjetosApi() {
-    return await chamarApi(API_BASE_URL + "/projetos");
+    return await chamarApi(API_BASE_URL + "/projetos?lider=sim");
 }
 
 // GET /usuarios
@@ -144,6 +144,10 @@ async function carregarProjetos() {
             opcao.innerText = projeto.nome;
             campoAssociado.appendChild(opcao);
         });
+
+        if (projetos.length === 0) {
+            exibirMensagem("warning", "Você ainda não é líder de nenhum projeto. Crie um na tela Projetos.");
+        }
     } catch (erro) {
         exibirMensagem("danger", "Não foi possível carregar os projetos: " + erro.message);
     }

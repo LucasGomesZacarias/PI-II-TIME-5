@@ -2,7 +2,7 @@
 import { Express, Request, Response } from "express";
 import { getConn } from "../db";
 import { buscarFeriadoNacional } from "../feriados";
-import { exigirLogin } from "../autenticacao";
+import { exigirLogin, perfilNoProjeto } from "../autenticacao";
 import { podeFazer } from "../permissoes";
 
 // cadastra as rotas da tela de cadastro de demanda no app do servidor
@@ -26,7 +26,14 @@ export function rotasCadastroDemanda(app: Express) {
 
             // os outros perfis só veem os projetos em que participam
             if (usuario.perfil !== "Administrador") {
-                sql += " WHERE id_projeto IN (SELECT id_projeto FROM participa WHERE id_usuario = :usuarioId AND ativo = 1)";
+                sql += " WHERE id_projeto IN (SELECT id_projeto FROM participa WHERE id_usuario = :usuarioId AND ativo = 1";
+
+                // ?lider=sim traz só os projetos em que a pessoa é líder (telas de cadastro e edição)
+                if (req.query.lider === "sim") {
+                    sql += " AND papel = 'Líder'";
+                }
+
+                sql += ")";
             }
 
             sql += " ORDER BY nome";
@@ -45,11 +52,10 @@ export function rotasCadastroDemanda(app: Express) {
 
     // cadastra uma nova demanda no banco (só para quem fez login)
     app.post("/demandas", exigirLogin, async (req: Request, res: Response) => {
-        // só Administrador e Líder de Projeto criam demandas
         const usuario = req.session.usuario;
 
-        if (!usuario || !podeFazer(usuario.perfil, "criar_demanda")) {
-            return res.status(403).json({ mensagem: "Você não tem permissão para criar demandas" });
+        if (!usuario) {
+            return res.status(401).json({ mensagem: "Faça login para continuar" });
         }
 
         // pega os dados enviados pela tela
@@ -147,17 +153,11 @@ export function rotasCadastroDemanda(app: Express) {
                 return res.status(400).json({ mensagem: "Projeto não encontrado" });
             }
 
-            // o Líder só cria demanda nos projetos em que participa
-            if (usuario.perfil !== "Administrador") {
-                const vinculo = await conn.execute(
-                    `SELECT id_projeto FROM participa
-                     WHERE id_projeto = :projetoId AND id_usuario = :usuarioId AND ativo = 1`,
-                    { projetoId: idProjeto, usuarioId: usuario.id }
-                );
+            // só o Administrador ou o líder daquele projeto cria demanda nele
+            const perfil = await perfilNoProjeto(conn, usuario, idProjeto);
 
-                if (!vinculo.rows || vinculo.rows.length === 0) {
-                    return res.status(403).json({ mensagem: "Você não participa deste projeto" });
-                }
+            if (!podeFazer(perfil, "criar_demanda")) {
+                return res.status(403).json({ mensagem: "Só o líder deste projeto pode criar demandas nele" });
             }
 
             // o responsável é opcional, mas se for informado precisa participar do projeto

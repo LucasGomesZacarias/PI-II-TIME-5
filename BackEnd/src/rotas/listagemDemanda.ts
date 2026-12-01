@@ -144,6 +144,9 @@ export function rotasListagemDemanda(app: Express) {
                 binds.usuarioId = usuario.id;
             }
 
+            // usado para saber em quais projetos quem está logado é líder
+            binds.leitorId = usuario.id;
+
             const where = condicoes.length > 0 ? `WHERE ${condicoes.join(" AND ")}` : "";
 
             // o prazo pode ser nulo, então fica por último; o id desempata para a ordem ser estável
@@ -159,7 +162,10 @@ export function rotasListagemDemanda(app: Express) {
                         p.nome AS "projeto",
                         u.nome AS "responsavel",
                         TO_CHAR(d.data_criacao, 'DD/MM/YYYY') AS "dataCriacao",
-                        TO_CHAR(d.prazo, 'DD/MM/YYYY') AS "prazo"
+                        TO_CHAR(d.prazo, 'DD/MM/YYYY') AS "prazo",
+                        (SELECT COUNT(*) FROM participa l
+                          WHERE l.id_projeto = d.idProjeto AND l.id_usuario = :leitorId
+                            AND l.papel = 'Líder' AND l.ativo = 1) AS "souLider"
                    FROM Demanda d
                    JOIN Projeto p ON p.id_projeto = d.idProjeto
                    LEFT JOIN Usuario u ON u.id_usuario = d.idUsuario
@@ -197,7 +203,9 @@ export function rotasListagemDemanda(app: Express) {
                 classeStatus: classesStatus[linha.status] ?? "",
                 responsavel: linha.responsavel ?? "Não atribuído",
                 dataCriacao: linha.dataCriacao,
-                prazo: linha.prazo ?? "Sem prazo"
+                prazo: linha.prazo ?? "Sem prazo",
+                // o botão Editar aparece para o Administrador e para o líder do projeto
+                podeEditar: usuario.perfil === "Administrador" || linha.souLider > 0
             }));
 
             // sem resultados também é sucesso: devolve lista vazia

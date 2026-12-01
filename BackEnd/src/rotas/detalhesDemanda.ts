@@ -3,7 +3,7 @@
 import { Express, Request, Response } from "express";
 import { rotasEdicaoReal } from "./edicaoDemanda";
 import { getConn } from "../db";
-import { exigirLogin } from "../autenticacao";
+import { exigirLogin, perfilNoProjeto } from "../autenticacao";
 import { ehPerfilValido, podeFazer } from "../permissoes";
 
 // Aceita apenas identificadores inteiros positivos.
@@ -88,8 +88,9 @@ export function rotasDetalhesDemanda(app: Express) {
                 }
             }
 
-            // Acesso liberado: devolve a demanda para a tela.
-            return res.status(200).json(demanda);
+            // Acesso liberado: devolve a demanda e o que a pessoa é neste projeto (a tela usa nos botões).
+            const meuPerfil = await perfilNoProjeto(conn, usuario, demanda.projetoId);
+            return res.status(200).json({ ...demanda, meuPerfil });
         } catch (erro) {
             // Registra o erro no terminal e responde sem expor detalhes do banco.
             console.error(erro);

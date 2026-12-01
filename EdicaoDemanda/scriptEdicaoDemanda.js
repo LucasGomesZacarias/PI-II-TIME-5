@@ -54,7 +54,7 @@ async function carregarDemanda() {
         if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível carregar a demanda.");
         demanda = dados;
         // Busca os nomes dos projetos e usuários para preencher as opções.
-        const respostaProjetos = await fetch(enderecoApi + "/projetos/resumo");
+        const respostaProjetos = await fetch(enderecoApi + "/projetos?lider=sim");
         const projetos = await respostaProjetos.json();
         if (!respostaProjetos.ok) throw new Error(projetos.mensagem || "Não foi possível carregar os projetos.");
         const respostaUsuarios = await fetch(enderecoApi + "/usuarios");
@@ -86,7 +86,7 @@ async function carregarDemanda() {
         campoResponsavel.value = demanda.responsavelId == null ? "" : String(demanda.responsavelId);
         campoAssociado.value = String(demanda.projetoId);
         if (campoAssociado.value === "") {
-            throw new Error("Você não tem acesso ao projeto desta demanda.");
+            throw new Error("Só o líder deste projeto pode editar a demanda.");
         }
         campoStatus.value = demanda.status;
         campoDescricao.value = demanda.descricao;

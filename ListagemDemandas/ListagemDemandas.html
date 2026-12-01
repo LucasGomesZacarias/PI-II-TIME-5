@@ -29,7 +29,7 @@
                     registradas no sistema de acordo com seu perfil de acesso.
                 </p>
             </div>
-            <!-- começa escondido: só aparece para Administrador e Líder de Projeto -->
+            <!-- começa escondido: só aparece para o Administrador e para quem é líder de algum projeto -->
             <a id="nova-demanda" href="/CadastroDemanda/cadastroDemanda.html" hidden>
                 <button class="botao" type="button">
                     + Nova Demanda
@@ -65,23 +65,20 @@
         }
     }
 
-    // consulta o perfil de quem está logado e mostra os botões de criar e editar
+    // mostra o botão de nova demanda para quem tem algum projeto em que pode criar
     async function verificarPerfil() {
-        await customElements.whenDefined('lista-demandas');
-
         try {
-            const resposta = await fetch('/sessao');
+            const resposta = await fetch('/projetos?lider=sim');
 
-            // sem saber o perfil, os botões continuam escondidos
+            // sem essa resposta, o botão continua escondido
             if (!resposta.ok) {
                 return;
             }
 
-            const usuario = await resposta.json();
+            const projetos = await resposta.json();
 
-            if (usuario.perfil === "Administrador" || usuario.perfil === "Líder de Projeto") {
+            if (projetos.length > 0) {
                 document.getElementById('nova-demanda').hidden = false;
-                document.getElementById('minha-lista').podeEditar = true;
             }
         } catch (erro) {
             console.error(erro);

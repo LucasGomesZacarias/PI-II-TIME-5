@@ -2,7 +2,7 @@
 import { Express, Request, Response } from "express";
 import { Connection } from "oracledb";
 import { getConn } from "../db";
-import { exigirLogin } from "../autenticacao";
+import { exigirLogin, perfilNoProjeto } from "../autenticacao";
 import { ehPerfilValido, ehStatusValido, podeFazer, validarTransicao, Status } from "../permissoes";
 import { buscarFeriadoNacional } from "../feriados";
 
@@ -145,7 +145,9 @@ export function rotasEdicaoReal(app: Express) {
             const membroResponsavel = usuario.perfil === "Membro da Equipe" && atribuida;
             if (!vinculado && !membroResponsavel) return res.status(403).json({ mensagem: "Você não participa deste projeto." });
             // O ciclo de vida e os limites de cada perfil continuam sendo conferidos aqui.
-            const regra = validarTransicao(usuario.perfil, demanda.status, novoStatus as Status, {
+            // Vale o que a pessoa é neste projeto (líder dele ou membro).
+            const perfil = await perfilNoProjeto(conn, usuario, demanda.projetoId);
+            const regra = validarTransicao(perfil, demanda.status, novoStatus as Status, {
                 vinculadoAoProjeto: vinculado,
                 atribuidaAoUsuario: atribuida
             });
@@ -225,9 +227,6 @@ export function rotasEdicaoReal(app: Express) {
         let conn;
         try {
             conn = await getConn();
-            if (!ehPerfilValido(usuario.perfil) || !podeFazer(usuario.perfil, "editar_demanda")) {
-                return res.status(403).json({ mensagem: "Você não tem permissão para editar demandas." });
-            }
             // Busca os dados atuais da demanda.
             const resultado = await conn.execute(
                 `SELECT titulo AS "titulo", descricao AS "descricao", tipo AS "tipo", prioridade AS "prioridade",
@@ -236,15 +235,18 @@ export function rotasEdicaoReal(app: Express) {
             );
             if (!resultado.rows || resultado.rows.length === 0) return res.status(404).json({ mensagem: "Demanda não encontrada." });
             const atual = resultado.rows[0] as DemandaEditavel;
-            const vinculado = usuario.perfil === "Administrador" || await participa(conn, atual.projetoId, usuario.id);
-            if (!vinculado) return res.status(403).json({ mensagem: "Você não participa deste projeto." });
+            // Só o Administrador ou o líder deste projeto edita a demanda.
+            const perfil = await perfilNoProjeto(conn, usuario, atual.projetoId);
+            if (!podeFazer(perfil, "editar_demanda")) {
+                return res.status(403).json({ mensagem: "Só o líder deste projeto pode editar a demanda." });
+            }
             const entrada = (req.body ?? {}) as DemandaEditavel;
             if (!ehStatusValido(atual.status) || !ehStatusValido(entrada.status)) {
                 return res.status(400).json({ mensagem: "Selecione um status válido.", campo: "status" });
             }
             // A mudança de status pela edição segue o mesmo ciclo de vida.
             if (atual.status !== entrada.status) {
-                const transicao = validarTransicao(usuario.perfil, atual.status as Status, entrada.status as Status, { vinculadoAoProjeto: vinculado });
+                const transicao = validarTransicao(perfil, atual.status as Status, entrada.status as Status, { vinculadoAoProjeto: true });
                 if (!transicao.permitido) {
                     return res.status(400).json({ mensagem: transicao.motivo, campo: "status" });
                 }
@@ -261,10 +263,10 @@ export function rotasEdicaoReal(app: Express) {
                 },
                 feriadoNacional: buscarFeriadoNacional
             });
-            // O Líder só pode mover a demanda para um projeto do qual participa.
-            if (usuario.perfil !== "Administrador" && preparado.demanda.projetoId !== atual.projetoId &&
-                !(await participa(conn, preparado.demanda.projetoId, usuario.id))) {
-                return res.status(403).json({ mensagem: "Você não participa do projeto escolhido." });
+            // O líder só pode mover a demanda para outro projeto que ele também lidera.
+            if (preparado.demanda.projetoId !== atual.projetoId &&
+                !podeFazer(await perfilNoProjeto(conn, usuario, preparado.demanda.projetoId), "criar_demanda")) {
+                return res.status(403).json({ mensagem: "Você não é líder do projeto escolhido." });
             }
             // O responsável precisa participar do projeto. Só confere quando o responsável ou o projeto mudam.
             const escolhida = preparado.demanda;

@@ -112,11 +112,6 @@ export function rotasProjetos(app: Express) {
             return res.status(401).json({ mensagem: "Faça login para criar um projeto" });
         }
 
-        // o Membro da Equipe não mexe na estrutura dos projetos (item 2.1.3 do escopo)
-        if (usuario.perfil !== "Administrador" && usuario.perfil !== "Líder de Projeto") {
-            return res.status(403).json({ mensagem: "Só o Administrador ou o Líder de Projeto pode criar projetos" });
-        }
-
         const { nome } = req.body ?? {};
 
         // o nome é obrigatório e precisa ter de 3 a 100 caracteres

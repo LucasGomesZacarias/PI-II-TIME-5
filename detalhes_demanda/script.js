@@ -162,9 +162,9 @@ async function iniciar() {
             : "Não definido";
         elemento("#detalhes").hidden = false;
         elemento("#secao-comentarios").hidden = false;
-        // Administrador e Líder fazem qualquer passo do ciclo de vida; o Membro só os dois primeiros.
-        const ehGestor = usuario && (usuario.perfil === "Administrador" || usuario.perfil === "Líder de Projeto");
-        const ehMembroResponsavel = usuario && usuario.perfil === "Membro da Equipe" && demanda.responsavelId === usuario.id;
+        // Administrador e líder do projeto fazem qualquer passo do ciclo de vida; o Membro só os dois primeiros.
+        const ehGestor = demanda.meuPerfil === "Administrador" || demanda.meuPerfil === "Líder de Projeto";
+        const ehMembroResponsavel = usuario && demanda.meuPerfil === "Membro da Equipe" && demanda.responsavelId === usuario.id;
 
         // Próximos status que aparecem no seletor
         let proximoStatus = "";
@@ -238,7 +238,7 @@ async function iniciar() {
         }
         if (usuario) {
             const botaoEditar = elemento("#botao-editar");
-            if (usuario.perfil === "Administrador" || usuario.perfil === "Líder de Projeto") {
+            if (ehGestor) {
                 botaoEditar.disabled = false;
                 botaoEditar.addEventListener("click", function () {
                     window.location.href = "/EdicaoDemanda/edicaoDemanda.html?id=" + encodeURIComponent(id);

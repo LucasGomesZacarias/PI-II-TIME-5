@@ -16,15 +16,6 @@ export class ListaDemandas extends HTMLElement {
 
         // começa sem demandas até a página enviar a lista
         this._demandas = [];
-
-        // o botão Editar fica escondido até a página confirmar o perfil
-        this._podeEditar = false;
-    }
-
-    // a página faz lista.podeEditar = true para Administrador e Líder; redesenha a tabela
-    set podeEditar(valor) {
-        this._podeEditar = valor;
-        this.render();
     }
 
     // a página faz lista.demandas = dados; guarda a lista e redesenha a tabela
@@ -122,7 +113,7 @@ export class ListaDemandas extends HTMLElement {
                     <a href="/detalhes_demanda/detalhesDemandas.html?id=${escaparHtml(demanda.id)}">
                         <button class="btn-acao" type="button">Detalhes</button>
                     </a>
-                    ${this._podeEditar ? `
+                    ${demanda.podeEditar ? `
                     <a href="/EdicaoDemanda/edicaoDemanda.html?id=${escaparHtml(demanda.id)}">
                         <button class="btn-acao" type="button">Editar</button>
                     </a>` : ''}
