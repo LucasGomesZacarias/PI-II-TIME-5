@@ -1,6 +1,6 @@
 -- Autor: Luiz Felipe da Conceição
--- Modelagem do grupo (BRModelo) + carga inicial. Cria todas as tabelas usadas pelo sistema.
--- Executar no Oracle de uma vez, num banco vazio. É o único script necessário.
+-- Modelagem do grupo (BRModelo). Cria todas as tabelas usadas pelo sistema.
+-- Executar no Oracle de uma vez, num banco vazio. Depois, executar o seed.sql (dados de teste).
 -- Única diferença para a modelagem: Usuario tem a coluna perfil (usada nas permissões do sistema).
 
 CREATE TABLE Usuario (

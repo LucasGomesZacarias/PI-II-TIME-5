@@ -1,3 +1,6 @@
+-- Autor: Luiz Felipe da Conceição
+-- Dados de teste do sistema. Executar uma vez no Oracle, depois do schema.sql.
+
 -- ===== Carga inicial =====
 
 -- Usuários pré-cadastrados. A coluna senha guarda o hash bcrypt das senhas de teste.
