@@ -1,0 +1,142 @@
+<!-- Autor: Felipe Evangelista Cruz -->
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexo - Cadastro de Demanda</title>
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+    <link rel="stylesheet" href="styleCadastroDemanda.css">
+    <!-- JavaScript com as validações -->
+    <script src="scriptCadastroDemanda.js" defer></script>
+    <!-- componente da barra de navegação -->
+    <script type="module" src="/componentes/libComps.js"></script>
+</head>
+<body>
+    <!-- barra de navegação -->
+    <comp-navbar pagina-atual="demandas"></comp-navbar>
+
+    <!-- título da página -->
+    <div class="titulo-secao">
+        <div class="row">
+            <div class="col-md-12">
+                <h2>Cadastro de Demanda</h2>
+                <br>
+            </div>
+        </div>
+    </div>
+    
+
+    <main>
+        <!-- novalidate desliga a validação do navegador, a validação é feita pelo JavaScript -->
+        <form id="formCadastro" novalidate>
+            <div class="row">
+
+                <br><br>
+                <h3>Dados da Demanda</h3>
+                <hr>
+                <br>
+
+                <!-- título da demanda -->
+                <div id="containerTitulo" class="col-md-2">
+                    <label for="titulo">Título:</label>
+                    <input type="text" id="titulo" name="titulo" required>
+                    <div id="erroTitulo" class="invalid-feedback"></div>
+                </div>
+
+                <!-- tipo da demanda -->
+                <div id="containerTipo" class="col-md-2">
+                    <label for="tipo">Tipo:</label>
+                    <select id="tipo" name="tipo" required>
+                        <option ></option>
+                        <option>Tarefa</option>
+                        <option>Defeito</option>
+                        <option>Melhoria</option>
+                        <option>Documentação</option>
+                    </select>
+                    <div id="erroTipo" class="invalid-feedback"></div>
+
+                </div>
+
+                <!-- prioridade da demanda -->
+                <div id="containerPrioridade" class="col-md-2">
+                    <label for="prioridade">Prioridade:</label>
+                    <select id="prioridade" name="prioridade" required>
+                        <option ></option>
+                        <option>Crítica</option>
+                        <option>Alta</option>
+                        <option>Média</option>
+                        <option>Baixa</option>
+                    </select>
+                    <div id="erroPrioridade" class="invalid-feedback"></div>
+                </div>
+            </div>
+
+
+            <br><br>
+            <h3>Detalhes da Demanda</h3>
+            <hr>
+            <br>
+
+
+            <div class="row">
+                <!-- responsável (opcional) -->
+                <div class="col-md-3" id="containerResponsavel">
+                    <label for="responsavel">Responsável:</label>
+                    <select id="responsavel" name="responsavel">
+                        <option value="">Sem responsável</option>
+                    </select>
+                    <div id="erroResponsavel" class="invalid-feedback"></div>
+                </div>
+
+                <!-- projeto associado -->
+                <div class="col-md-3" id="containerAssociado">
+                    <label for="associado">Projeto Associado:</label>
+                    <select id="associado" name="associado" required>
+                        <option value=""></option>
+                    </select>
+                    <div id="erroAssociado" class="invalid-feedback"></div>
+                </div>
+
+                <!-- prazo de finalização (opcional) -->
+                <div class="col-md-3" id="containerPrazo">
+                    <label for="prazo">Prazo de Finalização:</label>
+                    <input type="date" id="prazo" name="prazo">
+                    <div id="erroPrazo" class="invalid-feedback"></div>
+                </div>
+            </div>
+
+            <br><br>
+            <h3>Descrição</h3>
+            <hr>
+
+
+            <div class="row">
+                <!-- descrição da demanda -->
+                <div class="col-md-12" id="containerDescricao">
+                    <label for="descricao">Descrição:</label>
+                    <textarea id="descricao" name="descricao" required></textarea>
+                    <div id="erroDescricao" class="invalid-feedback"></div>
+                </div>
+            </div>
+
+
+            <!-- mensagem de sucesso ou de erro devolvida pela API -->
+            <div id="areaMensagem"></div>
+
+            <!-- botões do formulário -->
+            <a href="/ListagemDemandas/ListagemDemandas.html"><button type="button" id="cancelar">Cancelar</button></a>
+            <button type="submit" id="botaoCadastrar">Cadastrar</button>
+        </form>
+    </main>
+
+    <!-- rodapé -->
+    <footer>
+        <p>nexo. - Sistema de acompanhamento de demandas de desenvolvimento</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!-- Lucas Gomes Zacarias - RA 26003288 -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+    <link rel="stylesheet" href="Listagem.css">
+    <script type="module" src="/componentes/libComps.js"></script>
+    <title>Nexo - Lista de Demandas</title>
+</head>
+
+<body>
+
+    <comp-navbar pagina-atual="demandas"></comp-navbar>
+
+    <main id="demandas">
+
+        <section class="apresentacao">
+
+            <div>
+                <p class="subtitulo">Gestão de Operações</p>
+
+                <h1>Todas as Demandas</h1>
+
+                <p class="descricao">
+                    Pesquise, filtre e acesse os detalhes das demandas
+                    registradas no sistema de acordo com seu perfil de acesso.
+                </p>
+            </div>
+            <!-- começa escondido: só aparece para o Administrador e para quem é líder de algum projeto -->
+            <a id="nova-demanda" href="/CadastroDemanda/cadastroDemanda.html" hidden>
+                <button class="botao" type="button">
+                    + Nova Demanda
+                </button>
+            </a>
+
+        </section>
+
+        <form-demandas></form-demandas>
+
+        <lista-demandas id="minha-lista"></lista-demandas>
+
+    </main>
+    <script>
+         async function carregarDemandas(filtros = {}) {
+        // espera os componentes serem registrados pelo libComps.js (que é um módulo)
+        await customElements.whenDefined('lista-demandas');
+
+        try {
+            const params = new URLSearchParams(filtros);
+            const resposta = await fetch('http://localhost:3000/demandas?' + params);
+            const dados = await resposta.json();
+
+            if (!resposta.ok) {
+                alert(dados.mensagem);
+                return;
+            }
+
+            document.getElementById('minha-lista').demandas = dados;
+        } catch (erro) {
+            console.error(erro);
+            alert("Não foi possível carregar as demandas.");
+        }
+    }
+
+    // mostra o botão de nova demanda para quem tem algum projeto em que pode criar
+    async function verificarPerfil() {
+        try {
+            const resposta = await fetch('/projetos?lider=sim');
+
+            // sem essa resposta, o botão continua escondido
+            if (!resposta.ok) {
+                return;
+            }
+
+            const projetos = await resposta.json();
+
+            if (projetos.length > 0) {
+                document.getElementById('nova-demanda').hidden = false;
+            }
+        } catch (erro) {
+            console.error(erro);
+        }
+    }
+
+    verificarPerfil();
+
+    // quando o usuário clica em Filtrar, busca com os filtros escolhidos
+    document.querySelector('form-demandas').addEventListener('filtrar', (evento) => {
+        carregarDemandas(evento.detail);
+    });
+
+    // se a URL trouxe ?status=..., já abre a lista filtrada (vem dos botões "Ver todas" do Dashboard)
+    const status = new URLSearchParams(location.search).get("status");
+
+    if (status) {
+        carregarDemandas({ status: status });
+    } else {
+        // carrega a lista completa ao abrir a página
+        carregarDemandas();
+    }
+    </script>
+
+    <footer>
+        <p>
+            nexo. - Sistema de acompanhamento de demandas de desenvolvimento
+        </p>
+    </footer>
+
+</body>
+
+</html>

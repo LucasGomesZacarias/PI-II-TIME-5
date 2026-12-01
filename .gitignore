@@ -1,0 +1,8 @@
+# Autor: Lucas Gomes Zacarias - RA 26003288
+# Arquivos que o Git não deve versionar
+# senhas e segredos do banco e da sessão
+BackEnd/.env
+# bibliotecas baixadas pelo npm install
+BackEnd/node_modules/
+# JavaScript gerado pelo TypeScript (é recriado ao rodar npm run dev)
+BackEnd/lib/

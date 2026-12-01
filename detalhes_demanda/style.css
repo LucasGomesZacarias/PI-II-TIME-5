@@ -1,0 +1,337 @@
+/* Autor: Augusto Henrique Marçura. */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Mantém ocultos os elementos que ainda não devem aparecer */
+[hidden] {
+    display: none !important;
+}
+
+body {
+    background-color: #0a0a0f;
+    color: #edecf3;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 16px 7%;
+    background-color: #15141c;
+    border-bottom: 1px solid #2c2a3a;
+}
+
+header h1 {
+    color: #edecf3;
+    font-size: 30px;
+    font-weight: 800;
+    font-family: "JetBrains Mono", monospace;
+}
+
+header h1 span {
+    color: #b3a3ff;
+}
+
+.menu {
+    display: flex;
+    gap: 8px;
+}
+
+.menu a {
+    color: #9a97ac;
+    text-decoration: none;
+    padding: 9px 12px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.menu a:hover,
+.menu .ativo {
+    background-color: #6d4aff;
+    color: #edecf3;
+}
+
+.usuario {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.9rem;
+}
+
+.avatar {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #6d4aff;
+    color: #edecf3;
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+
+main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px;
+}
+
+main > a {
+    color: #9a97ac;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+main > a:hover {
+    color: #edecf3;
+}
+
+section {
+    background-color: #15141c;
+    border: 1px solid #2c2a3a;
+    border-radius: 8px;
+    padding: 25px;
+    margin-top: 25px;
+}
+
+section h2 {
+    font-size: 24px;
+    margin-top: 8px;
+    margin-bottom: 25px;
+    font-family: "JetBrains Mono", monospace;
+}
+
+.cabecalho-demanda {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.codigo {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+}
+
+.texto-longo {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.botao {
+    padding: 11px 16px;
+    border: 1px solid #6d4aff;
+    border-radius: 5px;
+    background-color: #6d4aff;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.botao:hover,
+.botao:focus-visible {
+    background-color: #8566ff;
+}
+
+/* Botão sem preenchimento, usado no Cancelar demanda */
+.botao-secundario {
+    background-color: transparent;
+    color: #edecf3;
+    border-color: #9a97ac;
+}
+
+.aviso {
+    margin-top: 20px;
+    color: #ff9f40;
+}
+
+section h3 {
+    font-size: 14px;
+    margin-top: 25px;
+    margin-bottom: 8px;
+}
+
+section p {
+    color: #9a97ac;
+}
+
+.etiquetas {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+}
+
+.etiquetas p {
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.etiquetas .status {
+    color: #f5a623;
+    background-color: #1e1d29;
+}
+
+.etiquetas .prioridade {
+    color: #ff9f40;
+    background-color: #1e1d29;
+}
+
+.etiquetas .tipo {
+    color: #edecf3;
+    background-color: #1e1d29;
+}
+
+/* Distribui os dados da demanda na tela de detalhes. */
+.informacoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.informacoes div {
+    width: 45%;
+}
+
+#formulario-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Botões de concluir e cancelar a demanda, logo abaixo do seletor de status. */
+.acoes-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+#novo-status {
+    padding: 9px;
+    border: 1px solid #454255;
+    border-radius: 6px;
+    background-color: #1e1d29;
+    color: #edecf3;
+    font: inherit;
+}
+
+/* Organiza o campo de comentário e os comentários recebidos. */
+.comentarios h3 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+#formulario-comentario {
+    display: grid;
+    margin-top: 24px;
+}
+
+#formulario-comentario label {
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#texto-comentario {
+    width: 100%;
+    min-height: 112px;
+    padding: 12px 14px;
+    border: 1px solid #595567;
+    border-radius: 8px;
+    background-color: #111018;
+    color: #edecf3;
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+#texto-comentario:focus-visible {
+    outline: 2px solid #a48cff;
+    outline-offset: 2px;
+}
+
+#texto-comentario:disabled {
+    opacity: 0.6;
+    resize: none;
+}
+
+#erro-comentario {
+    color: #c3bfd0;
+    font-size: 14px;
+}
+
+#erro-comentario[data-tipo="erro"] {
+    color: #ff929e;
+}
+
+#erro-comentario[data-tipo="sucesso"] {
+    color: #74e5ac;
+}
+
+#erro-comentario:not(:empty) {
+    margin-top: 8px;
+}
+
+#formulario-comentario .botao {
+    justify-self: end;
+    margin-top: 12px;
+}
+
+.comentario {
+    background-color: #1e1d29;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 6px;
+}
+
+.comentario .autor {
+    color: #edecf3;
+    font-weight: bold;
+    margin-bottom: 8px
+}
+
+.comentario .data {
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+/* Apresenta o histórico de alterações da demanda. */
+.historico h3 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+.alteracao {
+    border-left: 3px solid #6d4aff;
+    padding-left: 15px;
+    margin-top: 15px;
+}
+
+.alteracao .data {
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+footer {
+    background-color: #15141c;
+    border-top: 1px solid #2c2a3a;
+    color: #9a97ac;
+    font-size: 12px;
+    padding: 20px 24px;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    main { padding: 24px 16px; }
+    .cabecalho-demanda { flex-direction: column; }
+    .informacoes div { width: 100%; }
+    .etiquetas { flex-wrap: wrap; }
+}

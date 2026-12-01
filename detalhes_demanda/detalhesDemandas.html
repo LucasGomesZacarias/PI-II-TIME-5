@@ -1,0 +1,98 @@
+<!-- Autor: Augusto Henrique Marçura. -->
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexo - Detalhes de Demanda</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script type="module" src="/componentes/libComps.js"></script>
+    <script type="module" src="script.js?v=4"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <comp-navbar pagina-atual="demandas"></comp-navbar>
+
+    <main>
+        <a href="/ListagemDemandas/ListagemDemandas.html">Voltar para demandas</a>
+        <p id="aviso-demanda" class="aviso" role="status" hidden></p>
+
+        <section id="detalhes" hidden>
+            <div class="cabecalho-demanda">
+                <div>
+                    <p id="codigo-demanda" class="codigo"></p>
+                    <h2 id="titulo-demanda"></h2>
+                </div>
+                <button id="botao-editar" class="botao" type="button">Editar demanda</button>
+            </div>
+
+            <div class="etiquetas">
+                <p id="status-demanda" class="status"></p>
+                <p id="prioridade-demanda" class="prioridade"></p>
+                <p id="tipo-demanda" class="tipo"></p>
+            </div>
+
+            <h3>Descrição</h3>
+            <p id="descricao-demanda" class="texto-longo"></p>
+
+            <div class="informacoes">
+                <div><h3>Projeto</h3><p id="projeto-demanda"></p></div>
+                <div><h3>Responsável</h3><p id="responsavel-demanda"></p></div>
+                <div><h3>Data de criação</h3><p id="criacao-demanda"></p></div>
+                <div><h3>Última atualização</h3><p id="atualizacao-demanda"></p></div>
+                <div><h3>Prazo de finalização</h3><p id="prazo-demanda"></p></div>
+            </div>
+
+        </section>
+
+        <!-- Membros avançam o status das demandas atribuídas a eles.
+             Líder e Administrador também concluem (em revisão) e cancelam. -->
+        <section id="secao-status" hidden>
+            <h3>Atualizar status</h3>
+            <form id="formulario-status">
+                <label for="novo-status">Novo status</label>
+                <select id="novo-status" required></select>
+                <button class="botao" type="submit">Atualizar status</button>
+            </form>
+            <div class="acoes-status">
+                <button id="botao-concluir" class="botao" type="button" hidden>Concluir demanda</button>
+                <button id="botao-cancelar-demanda" class="botao botao-secundario" type="button" hidden>Cancelar demanda</button>
+            </div>
+            <p id="mensagem-status" role="status"></p>
+        </section>
+
+        <!-- Exibição e formulário de comentários. -->
+        <section id="secao-comentarios" class="comentarios" hidden>
+            <h3>Comentários</h3>
+            <div id="lista-comentarios"></div>
+
+            <!-- Formulário para escrever um comentário na demanda -->
+             <form id="formulario-comentario" novalidate>
+                <label for="texto-comentario">Novo comentário</label>
+                <textarea
+                    id="texto-comentario"
+                    name="comentario"
+                    rows="3"
+                    placeholder="Escreva seu comentário aqui"
+                    required
+                    ></textarea>
+
+                    <p id="erro-comentario" role="alert"></p>
+
+                    <button class="botao" type="submit">Adicionar comentário</button>
+             </form>
+             
+        </section>
+
+        <!-- Histórico de alterações consultado no servidor. -->
+        <section id="secao-historico" class="historico" hidden>
+            <h3>Histórico de alterações</h3>
+            <div id="lista-historico"></div>
+        </section>
+    </main>
+
+    <footer><p>nexo. - Sistema de acompanhamento de demandas de desenvolvimento</p></footer>
+</body>
+</html>

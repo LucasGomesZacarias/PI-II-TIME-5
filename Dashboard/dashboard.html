@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!-- Autor: Gabriel Grigoletto Ribas. Dashboard do sistema Nexo. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexo - Dashboard</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <!-- api.js busca os dados em GET /dashboard; script.js preenche a tela. -->
+  <script src="api.js" defer></script>
+  <script src="script.js" defer></script>
+  <script type="module" src="/componentes/libComps.js"></script>
+</head>
+<body>
+
+  <!-- Componente de navegação compartilhado com as outras telas da equipe. -->
+  <comp-navbar pagina-atual="dashboard"></comp-navbar>
+
+  <main id="inicio">
+    <!-- Topo: título à esquerda e, no canto direito, o resumo por prioridade e por tipo. -->
+    <div class="apresentacao">
+      <div>
+        <p class="saudacao">Visão geral</p>
+        <h1>Painel de demandas</h1>
+        <p class="descricao">
+          Sistema de Acompanhamento de Demandas de Desenvolvimento.
+        </p>
+      </div>
+
+      <!-- Os dois quadrados ficam lado a lado, cada um com 80% da largura de uma coluna. -->
+      <div class="resumo-topo">
+        <div class="bloco distribuicao">
+          <div class="titulo-bloco">
+            <div>
+              <p class="rotulo">Distribuição</p>
+              <h2>Demandas por prioridade</h2>
+            </div>
+          </div>
+
+          <!-- A largura de cada barra é calculada pelo script.js. -->
+          <div class="prioridades">
+            <div class="linha-prioridade" data-prioridade="Crítica">
+              <span class="ponto critica"></span>
+              <span class="nome-prioridade">Crítica</span>
+              <div class="barra"><span class="preenchimento critica-barra"></span></div>
+              <strong>-</strong>
+            </div>
+            <div class="linha-prioridade" data-prioridade="Alta">
+              <span class="ponto alta"></span>
+              <span class="nome-prioridade">Alta</span>
+              <div class="barra"><span class="preenchimento alta-barra"></span></div>
+              <strong>-</strong>
+            </div>
+            <div class="linha-prioridade" data-prioridade="Média">
+              <span class="ponto media"></span>
+              <span class="nome-prioridade">Média</span>
+              <div class="barra"><span class="preenchimento media-barra"></span></div>
+              <strong>-</strong>
+            </div>
+            <div class="linha-prioridade" data-prioridade="Baixa">
+              <span class="ponto baixa"></span>
+              <span class="nome-prioridade">Baixa</span>
+              <div class="barra"><span class="preenchimento baixa-barra"></span></div>
+              <strong>-</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="bloco tipos">
+          <div class="titulo-bloco">
+            <div>
+              <p class="rotulo">Classificação</p>
+              <h2>Demandas por tipo</h2>
+            </div>
+          </div>
+
+          <div class="lista-tipos">
+            <div data-tipo="Tarefa"><span>Tarefas</span><strong>-</strong></div>
+            <div data-tipo="Defeito"><span>Defeitos</span><strong>-</strong></div>
+            <div data-tipo="Melhoria"><span>Melhorias</span><strong>-</strong></div>
+            <div data-tipo="Documentação"><span>Documentação</span><strong>-</strong></div>
+          </div>
+        </div>
+
+        <!-- Demandas críticas que ainda estão em aberto (dados de GET /dashboard). -->
+        <div class="bloco criticas">
+          <div class="titulo-bloco">
+            <div>
+              <p class="rotulo">Atenção</p>
+              <h2>Críticas em aberto</h2>
+            </div>
+          </div>
+
+          <ul class="lista-prazos" id="listaCriticas"></ul>
+        </div>
+
+        <!-- Demandas em aberto com prazo nos próximos 7 dias (dados de GET /dashboard). -->
+        <div class="bloco prazos">
+          <div class="titulo-bloco">
+            <div>
+              <p class="rotulo">Planejamento</p>
+              <h2>Próximas do prazo</h2>
+            </div>
+          </div>
+
+          <ul class="lista-prazos" id="listaPrazos"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Erro devolvido pela API (ou servidor fora do ar). Fica escondido quando tudo dá certo. -->
+    <div id="mensagemDashboard" class="alert alert-danger d-none" role="alert"></div>
+
+    <!-- Total de demandas e atalho para a listagem. -->
+    <div class="topo-colunas">
+      <p class="total">Total: <strong id="totalDemandas">-</strong></p>
+      <a class="botao" href="/ListagemDemandas/ListagemDemandas.html">Ver demandas</a>
+    </div>
+
+    <!-- Uma coluna para cada status. Os dados vêm de GET /dashboard. -->
+    <div class="colunas">
+      <section class="coluna aberta" data-coluna="Aberta">
+        <div class="coluna-topo">
+          <h2>Abertas (<span data-total>-</span>)</h2>
+          <span class="bolinha-criticas d-none" data-criticas></span>
+        </div>
+        <ul class="coluna-lista" data-lista></ul>
+        <a class="ver-todas" href="/ListagemDemandas/ListagemDemandas.html?status=Aberta">Ver todas</a>
+      </section>
+
+      <section class="coluna andamento" data-coluna="Em andamento">
+        <div class="coluna-topo">
+          <h2>Andamento (<span data-total>-</span>)</h2>
+          <span class="bolinha-criticas d-none" data-criticas></span>
+        </div>
+        <ul class="coluna-lista" data-lista></ul>
+        <a class="ver-todas" href="/ListagemDemandas/ListagemDemandas.html?status=Em andamento">Ver todas</a>
+      </section>
+
+      <section class="coluna revisao" data-coluna="Em revisão">
+        <div class="coluna-topo">
+          <h2>Revisão (<span data-total>-</span>)</h2>
+          <span class="bolinha-criticas d-none" data-criticas></span>
+        </div>
+        <ul class="coluna-lista" data-lista></ul>
+        <a class="ver-todas" href="/ListagemDemandas/ListagemDemandas.html?status=Em revisão">Ver todas</a>
+      </section>
+
+      <section class="coluna concluida" data-coluna="Concluída">
+        <div class="coluna-topo">
+          <h2>Concluídos (<span data-total>-</span>)</h2>
+          <span class="bolinha-criticas d-none" data-criticas></span>
+        </div>
+        <ul class="coluna-lista" data-lista></ul>
+        <a class="ver-todas" href="/ListagemDemandas/ListagemDemandas.html?status=Concluída">Ver todas</a>
+      </section>
+
+      <section class="coluna cancelada" data-coluna="Cancelada">
+        <div class="coluna-topo">
+          <h2>Cancelados (<span data-total>-</span>)</h2>
+          <span class="bolinha-criticas d-none" data-criticas></span>
+        </div>
+        <ul class="coluna-lista" data-lista></ul>
+        <a class="ver-todas" href="/ListagemDemandas/ListagemDemandas.html?status=Cancelada">Ver todas</a>
+      </section>
+    </div>
+  </main>
+
+  <!-- Rodapé com o nome e a finalidade do sistema. -->
+  <footer>
+    <p>nexo. - Sistema de acompanhamento de demandas de desenvolvimento</p>
+  </footer>
+
+</body>
+</html>

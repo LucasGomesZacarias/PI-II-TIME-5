@@ -1,0 +1,580 @@
+/* Autor: Gabriel Grigoletto Ribas. Estilos do Dashboard Nexo. */
+/* Configuração geral e cores da identidade visual do projeto. */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #0a0a0f;
+  color: #edecf3;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Cabeçalho da tela; a barra visível é criada pelo componente da equipe. */
+.cabecalho {
+  align-items: center;
+  background-color: #15141c;
+  border: 1px solid #2c2a3a;
+  color: #edecf3;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 7%;
+}
+
+.logo {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.logo span {
+  color: #b3a3ff;
+}
+
+.menu {
+  display: flex;
+  gap: 8px;
+}
+
+.menu a {
+  border-radius: 4px;
+  font-size: 0.9rem;
+  padding: 9px 12px;
+}
+
+.menu a:hover,
+.menu .ativo {
+  background-color: #6d4aff;
+}
+
+.usuario {
+  align-items: center;
+  display: flex;
+  font-size: 0.9rem;
+  gap: 9px;
+}
+
+.avatar {
+  align-items: center;
+  background-color: #6d4aff;
+  border-radius: 50%;
+  color: #edecf3;
+  display: flex;
+  font-size: 0.75rem;
+  font-weight: bold;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
+
+/* Área principal, apresentação e botão de atalho. */
+main {
+  margin: 0 auto;
+  max-width: 1800px;
+  padding: 48px 24px 64px;
+}
+
+/* O topo usa a mesma grade de 5 colunas das demandas: título à esquerda e resumo nas colunas 4 e 5. */
+.apresentacao {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 32px;
+}
+
+.apresentacao > div:first-child {
+  grid-column: 1 / 3;
+}
+
+.saudacao,
+.rotulo {
+  color: #9a97ac;
+  font-size: 0.78rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+h1 {
+  color: #edecf3;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2.5rem;
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+
+.apresentacao .saudacao {
+  font-size: 0.9rem;
+}
+
+.descricao {
+  color: #9a97ac;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  max-width: 620px;
+}
+
+.botao {
+  background-color: #6d4aff;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 0.9rem;
+  padding: 12px 18px;
+}
+
+.botao:hover {
+  background-color: #8566ff;
+}
+
+/* Topo das colunas: total à esquerda e atalho para as demandas à direita. */
+.topo-colunas {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.total {
+  color: #9a97ac;
+  font-size: 1.1rem;
+}
+
+.total strong {
+  color: #edecf3;
+}
+
+/* 5 colunas de status do mesmo tamanho, com um espaço maior entre elas. */
+.colunas {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.coluna,
+.bloco {
+  background-color: #15141c;
+  border: 1px solid #2c2a3a;
+  border-radius: 8px;
+}
+
+/* Cada coluna mostra o título, a bolinha de críticas, as demandas e o botão "Ver todas". */
+.coluna {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 560px;
+  min-width: 0;
+  padding: 20px;
+}
+
+.coluna-topo {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.coluna-topo h2 {
+  color: #edecf3;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.95rem;
+}
+
+/* Bolinha vermelha com a quantidade de demandas críticas da coluna. */
+.bolinha-criticas {
+  align-items: center;
+  background-color: #ff5470;
+  border-radius: 50%;
+  color: #ffffff;
+  display: flex;
+  font-size: 0.75rem;
+  font-weight: bold;
+  height: 22px;
+  justify-content: center;
+  width: 22px;
+}
+
+.coluna-lista {
+  flex-grow: 1;
+  list-style: none;
+  padding-left: 0;
+}
+
+.coluna-lista li {
+  border-bottom: 1px solid #2c2a3a;
+  padding: 10px 0;
+}
+
+.coluna-lista strong,
+.coluna-lista span {
+  display: block;
+}
+
+.coluna-lista strong {
+  color: #edecf3;
+  font-size: 0.8rem;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.coluna-lista span {
+  color: #9a97ac;
+  font-size: 0.72rem;
+}
+
+/* A bolinha vermelha da demanda crítica fica na mesma linha do título. */
+.coluna-lista strong .ponto {
+  display: inline-block;
+}
+
+.coluna-lista .data-prazo {
+  color: #ffd166;
+  font-weight: bold;
+  margin-top: 4px;
+}
+
+.coluna-lista .coluna-vazia {
+  border-bottom: 0;
+  color: #9a97ac;
+  font-size: 0.78rem;
+}
+
+.ver-todas {
+  border: 1px solid #6d4aff;
+  border-radius: 4px;
+  color: #8566ff;
+  font-size: 0.8rem;
+  font-weight: bold;
+  margin-top: 12px;
+  padding: 8px;
+  text-align: center;
+}
+
+.ver-todas:hover {
+  background-color: #6d4aff;
+  color: #ffffff;
+}
+
+/* Resumo no canto superior direito: 4 quadrados (prioridade, tipo, críticas em aberto e próximas do prazo)
+   dividem as colunas 3 a 5 da grade. */
+.resumo-topo {
+  display: grid;
+  gap: 24px;
+  grid-column: 3 / 6;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.resumo-topo .bloco {
+  min-width: 0;
+  overflow: hidden;
+  padding: 12px;
+}
+
+.resumo-topo .titulo-bloco {
+  margin-bottom: 10px;
+}
+
+.resumo-topo .titulo-bloco h2 {
+  font-size: 0.8rem;
+}
+
+.resumo-topo .rotulo {
+  display: none;
+}
+
+.resumo-topo .linha-prioridade {
+  margin-bottom: 6px;
+}
+
+.resumo-topo .lista-tipos div {
+  padding: 4px;
+}
+
+/* As listas de críticas e de prazos ficam mais compactas dentro do quadrado. */
+.resumo-topo .lista-prazos {
+  padding: 0;
+}
+
+.resumo-topo .lista-prazos li {
+  border: 0;
+  border-bottom: 1px solid #2c2a3a;
+  gap: 6px;
+  padding: 7px 0;
+}
+
+.resumo-topo .lista-prazos strong {
+  font-size: 0.75rem;
+  margin-bottom: 2px;
+}
+
+.resumo-topo .lista-prazos span {
+  font-size: 0.7rem;
+}
+
+.aberta { border: 2px solid #b3a3ff; }
+.andamento { border: 2px solid #8566ff; }
+.revisao { border: 2px solid #6d4aff; }
+.concluida { border: 2px solid #34d399; }
+.cancelada { border: 2px solid #8d899c; }
+
+/* Organização dos painéis de distribuição e das listas de atenção. */
+.painel,
+.demandas-importantes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.bloco {
+  padding: 24px;
+}
+
+.distribuicao,
+.tabela-bloco {
+  flex: 2;
+}
+
+.tipos,
+.prazos {
+  flex: 1;
+}
+
+.titulo-bloco {
+  align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.titulo-bloco h2 {
+  color: #edecf3;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.15rem;
+}
+
+.titulo-bloco a {
+  color: #8566ff;
+  font-size: 0.82rem;
+  font-weight: bold;
+}
+
+.titulo-bloco a:hover {
+  text-decoration: underline;
+}
+
+/* Barras que comparam as quantidades de demandas por prioridade. */
+.linha-prioridade {
+  align-items: center;
+  display: flex;
+  margin-bottom: 18px;
+}
+
+.linha-prioridade:last-child {
+  margin-bottom: 0;
+}
+
+.ponto {
+  border-radius: 50%;
+  display: inline-block;
+  height: 10px;
+  margin-right: 10px;
+  width: 10px;
+}
+
+.critica { background-color: #ff5470; }
+.alta { background-color: #ff9f40; }
+.media { background-color: #ffd166; }
+.baixa { background-color: #8b98a8; }
+
+.nome-prioridade,
+.linha-prioridade strong {
+  font-size: 0.85rem;
+}
+
+.nome-prioridade {
+  width: 62px;
+}
+
+.barra {
+  background-color: #2c2a3a;
+  border-radius: 20px;
+  flex-grow: 1;
+  height: 9px;
+  margin-right: 10px;
+}
+
+.preenchimento {
+  border-radius: 20px;
+  display: block;
+  height: 100%;
+}
+
+.critica-barra { background-color: #ff5470; width: 20%; }
+.alta-barra { background-color: #ff9f40; width: 60%; }
+.media-barra { background-color: #ffd166; width: 100%; }
+.baixa-barra { background-color: #8b98a8; width: 60%; }
+
+/* Contagem das demandas por tipo. */
+.lista-tipos {
+  border: 1px solid #2c2a3a;
+}
+
+.lista-tipos div {
+  align-items: center;
+  border: 1px solid #2c2a3a;
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 2px;
+}
+
+.lista-tipos span { color: #9a97ac; font-size: 0.9rem; }
+.lista-tipos strong { color: #edecf3; font-size: 1.05rem; }
+
+.alerta { color: #ff5470; }
+
+/* Formulário e mensagens da busca nas demandas críticas. */
+.busca-demanda {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.campo-busca {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 6px;
+}
+
+.campo-busca label {
+  color: #9a97ac;
+  font-size: 0.8rem;
+}
+
+.campo-busca input {
+  background-color: #1e1d29;
+  border: 1px solid #2c2a3a;
+  border-radius: 4px;
+  color: #edecf3;
+  padding: 9px;
+}
+
+.botao-busca,
+.botao-limpar {
+  border: 0;
+  border-radius: 4px;
+  color: #edecf3;
+  padding: 9px 14px;
+}
+
+.botao-busca { background-color: #6d4aff; }
+.botao-limpar { background-color: #2c2a3a; }
+.botao-busca:hover { background-color: #8566ff; }
+
+.mensagem-busca {
+  color: #9a97ac;
+  font-size: 0.82rem;
+}
+
+.mensagem-busca.erro-busca { color: #ff5470; }
+
+/* A busca esconde apenas as linhas que não correspondem ao termo válido. */
+.tabela-demandas .linha-oculta { display: none; }
+
+.tabela-demandas {
+  font-size: 0.83rem;
+  margin-bottom: 0;
+}
+
+.tag {
+  border-radius: 12px;
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: bold;
+  margin-right: 5px;
+  padding: 4px 7px;
+}
+
+.critica-tag { background-color: #3a1e2a; color: #ff5470; }
+
+/* Lista das demandas com prazo de conclusão próximo. */
+.lista-prazos { list-style: none; }
+
+.lista-prazos li {
+  align-items: center;
+  border: 1px solid #2c2a3a;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 13px 0;
+}
+
+.lista-prazos li:first-child { padding-top: 0; }
+.lista-prazos li:last-child { padding-bottom: 0; }
+
+.lista-prazos strong,
+.lista-prazos span { display: block; }
+.lista-prazos strong { color: #edecf3; font-size: 0.86rem; margin-bottom: 5px; }
+.lista-prazos span { color: #9a97ac; font-size: 0.75rem; }
+.data-prazo { color: #ffd166; font-size: 0.78rem; font-weight: bold; }
+
+/* Rodapé da página. */
+footer {
+  background-color: #15141c;
+  border-top: 1px solid #2c2a3a;
+  color: #9a97ac;
+  font-size: 0.75rem;
+  padding: 20px 24px;
+  text-align: center;
+}
+
+/* Em telas médias, as colunas passam para 3 por linha e o resumo desce para uma linha própria. */
+@media (max-width: 1100px) {
+  .colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .apresentacao { grid-template-columns: minmax(0, 1fr); }
+  .apresentacao > div:first-child,
+  .resumo-topo { grid-column: auto; }
+  .resumo-topo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Ajustes de layout para telas menores. */
+@media (max-width: 768px) {
+  .cabecalho,
+  .apresentacao { align-items: flex-start; flex-direction: column; }
+
+  .cabecalho { gap: 16px; padding: 18px 24px; }
+  .usuario { display: none; }
+  main { padding: 36px 16px 48px; }
+  .apresentacao { gap: 20px; }
+  h1 { font-size: 1.65rem; }
+  .distribuicao,
+  .tabela-bloco,
+  .tipos,
+  .prazos { width: 100%; }
+
+  .busca-demanda { align-items: stretch; flex-direction: column; }
+
+  /* No celular, as colunas e o resumo ficam um embaixo do outro. */
+  .colunas,
+  .resumo-topo { grid-template-columns: minmax(0, 1fr); }
+  .coluna { min-height: 0; }
+}
+
+/* Ajustes adicionais para celulares estreitos. */
+@media (max-width: 480px) {
+  .menu { gap: 2px; width: 100%; }
+  .menu a { font-size: 0.78rem; padding: 8px; }
+  .card-resumo { padding: 14px; width: 100%; }
+  .card-resumo strong { font-size: 1.65rem; }
+  .bloco { padding: 18px; }
+}

@@ -1,0 +1,22 @@
+// Autor: Lucas Gomes Zacarias - RA 26003288
+// Configuração do TypeScript: compila o que está em src/ para a pasta lib/.
+{
+  "extends": "@tsconfig/recommended/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src", // pasta com os códigos TypeScript
+    "outDir": "lib", // pasta onde ficam os arquivos JavaScript compilados
+    "sourceMap": true, // gera os mapas para facilitar o debug
+    "noImplicitAny": true, // não deixa variável ou parâmetro sem tipo
+    "noImplicitReturns": true, // confere se todos os caminhos da função retornam
+    "noEmitOnError": true, // não gera o JavaScript se tiver erro de compilação
+    "strictNullChecks": true, // obriga a tratar valores null e undefined
+    "noUnusedLocals": true // avisa quando sobra variável sem uso
+  },
+  "compileOnSave": true,
+  "include": [
+    "src/**/*"
+, "src/db.ts"  ],
+  "exclude": [
+    "**/*.spec.ts"
+  ]
+}
