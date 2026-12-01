@@ -1,4 +1,5 @@
-﻿# Nexo. — Sistema de Acompanhamento de Demandas de Desenvolvimento
+﻿<!-- Autor: Lucas Gomes Zacarias - RA 26003288 -->
+# Nexo. — Sistema de Acompanhamento de Demandas de Desenvolvimento
 
 Aplicação web full-stack desenvolvida para o componente curricular **Projeto Integrador II** do curso de **Engenharia de Software** (2º Semestre / 2026), sob orientação da **Profª. Renata Antonia Tadeu Arantes**.
 

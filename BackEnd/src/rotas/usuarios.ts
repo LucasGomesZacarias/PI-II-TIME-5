@@ -14,6 +14,7 @@ interface UsuarioBanco extends UsuarioLogado {
 // porque a validação do servidor não pode depender do navegador
 const formatoEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// A senha precisa de 8 caracteres, maiúscula, minúscula e caractere especial.
 function senhaAtendeRegras(senha: string): boolean {
     const possuiMaiuscula = /[A-Z]/.test(senha);
     const possuiMinuscula = /[a-z]/.test(senha);

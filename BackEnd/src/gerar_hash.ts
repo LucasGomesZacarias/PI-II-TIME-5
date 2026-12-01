@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 
+// Pede uma senha no terminal e mostra o hash dela.
 async function gerarHash() {
     // leitor que pergunta e lê o que foi digitado no terminal
     const leitor = createInterface({ input: stdin, output: stdout });

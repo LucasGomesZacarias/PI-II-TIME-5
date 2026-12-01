@@ -3,6 +3,7 @@
 import { consultarApi, usuarioDaSessao, enviarComentario, atualizarStatus, buscarHistorico } from "./api.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
+// Atalho para pegar um elemento da página pelo seletor.
 function elemento(seletor) {
     return document.querySelector(seletor);
 }
@@ -92,6 +93,7 @@ async function iniciar() {
     const botaoComentario = formularioComentario.querySelector("button");
     const campoComentario = elemento("#texto-comentario");
     const mensagemComentario = elemento("#erro-comentario");
+    // Mostra um aviso ou erro na área de comentários.
     function informarComentario(texto, tipo = "info") {
         mensagemComentario.dataset.tipo = tipo;
         mensagemComentario.textContent = texto;
@@ -143,6 +145,7 @@ async function iniciar() {
     try {
         const caminho = `/demandas/${encodeURIComponent(id)}`;
         const demanda = await consultarApi(caminho);
+        // Formata a data no padrão brasileiro; sem valor, mostra "Não definido".
         function data(valor) {
             if (!valor) return "Não definido";
             return new Date(valor).toLocaleDateString("pt-BR");

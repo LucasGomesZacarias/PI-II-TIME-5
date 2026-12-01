@@ -114,6 +114,7 @@ async function participa(conn: Connection, projetoId: number, usuarioId: number)
     return !!resultado.rows && resultado.rows.length > 0;
 }
 
+// Cadastra as rotas de status, histórico e edição da demanda.
 export function rotasEdicaoReal(app: Express) {
     // Atualiza somente o status; membros não podem alterar os demais campos.
     app.patch("/demandas/:id/status", exigirLogin, async (req: Request, res: Response) => {

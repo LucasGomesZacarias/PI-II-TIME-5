@@ -12,6 +12,7 @@
 
 const API_BASE_URL = "http://localhost:3000";
 
+// Lê a resposta da API e gera um erro com a mensagem do servidor se falhar.
 async function tratarRespostaApi(resposta) {
   const dados = await resposta.json();
 
@@ -23,6 +24,7 @@ async function tratarRespostaApi(resposta) {
   return dados;
 }
 
+// Busca no servidor os dados que o dashboard mostra.
 async function buscarDashboardApi() {
   let resposta;
 
